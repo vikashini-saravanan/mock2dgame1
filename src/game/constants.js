@@ -75,10 +75,44 @@ export const DELIVERY_ZONES = [
   { id: 'drop-east', x: 772, y: 372, width: 112, height: 84, label: 'DROP B', color: '#e5a93c' },
 ];
 
-// Placeholder movable puzzle objects positioned in open central floor space
+// Movable goods: crates (heavy), packages (medium), delivery relics (light)
 export const MOVABLE_OBJECTS = [
-  { id: 'parcel-1', x: 312, y: 282, size: 38, tint: '#7a573d' },
-  { id: 'parcel-2', x: 610, y: 282, size: 38, tint: '#6b4e63' },
+  {
+    id: 'crate-1',
+    type: 'crate',
+    label: 'BOX',
+    x: 286,
+    y: 276,
+    size: 40,
+    mass: 1.5,
+    friction: 700,
+    tint: '#7a573d',
+    accent: '#d9b589',
+  },
+  {
+    id: 'package-1',
+    type: 'package',
+    label: 'PKG',
+    x: 462,
+    y: 278,
+    size: 36,
+    mass: 1.0,
+    friction: 560,
+    tint: '#6b4e63',
+    accent: '#e0a9d1',
+  },
+  {
+    id: 'relic-1',
+    type: 'relic',
+    label: 'ITM',
+    x: 632,
+    y: 282,
+    size: 30,
+    mass: 0.7,
+    friction: 420,
+    tint: '#2f6b5e',
+    accent: '#7fe3cb',
+  },
 ];
 
 // Decorative corner/side crates that frame the room without blocking movement lanes

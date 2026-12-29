@@ -1,6 +1,5 @@
 import {
   CUSTOMERS,
-  DELIVERY_ZONES,
   MARKET_CRATES,
   MARKET_STALLS,
   MAX_DELTA,
@@ -9,20 +8,8 @@ import {
   WORLD_BOUNDS,
 } from './constants.js';
 import { Input } from './Input.js';
+import { clamp, ObjectSystem, rectsOverlap } from './ObjectSystem.js';
 import { Renderer } from './Renderer.js';
-
-function rectsOverlap(a, b) {
-  return (
-    a.x < b.x + b.w &&
-    a.x + a.w > b.x &&
-    a.y < b.y + b.h &&
-    a.y + a.h > b.y
-  );
-}
-
-function clamp(val, min, max) {
-  return Math.max(min, Math.min(max, val));
-}
 
 export class Game {
   constructor(canvas) {
@@ -35,35 +22,6 @@ export class Game {
     this.lastTimestamp = 0;
     this.fpsTimer = 0;
     this.frameCount = 0;
-
-    this.state = {
-      elapsedTime: 0,
-      fps: 60,
-      showDebug: false,
-      statusText: 'Night Market Open',
-      deliveredCount: 0,
-      player: {
-        x: PLAYER_DEFAULTS.x,
-        y: PLAYER_DEFAULTS.y,
-        vx: 0,
-        vy: 0,
-        width: PLAYER_DEFAULTS.width,
-        height: PLAYER_DEFAULTS.height,
-        speed: PLAYER_DEFAULTS.speed,
-        accel: 1400,
-        friction: 1100,
-        facingX: 0,
-        facingY: 1,
-        moving: false,
-        carryingBoxId: null,
-      },
-      boxes: MOVABLE_OBJECTS.map((b) => ({
-        ...b,
-        deliveredTo: null,
-      })),
-      nearbyTarget: null,
-      ping: null,
-    };
 
     // Static solid obstacles derived from environment constants
     this.obstacles = [
@@ -89,6 +47,35 @@ export class Game {
         h: 22,
       })),
     ];
+
+    this.objectSystem = new ObjectSystem(MOVABLE_OBJECTS, this.obstacles);
+
+    this.state = {
+      elapsedTime: 0,
+      fps: 60,
+      showDebug: false,
+      statusText: 'Night Market Open',
+      deliveredCount: 0,
+      player: {
+        x: PLAYER_DEFAULTS.x,
+        y: PLAYER_DEFAULTS.y,
+        vx: 0,
+        vy: 0,
+        width: PLAYER_DEFAULTS.width,
+        height: PLAYER_DEFAULTS.height,
+        speed: PLAYER_DEFAULTS.speed,
+        accel: 1400,
+        friction: 1100,
+        facingX: 0,
+        facingY: 1,
+        moving: false,
+        carryingBoxId: null,
+        pullingBoxId: null,
+      },
+      boxes: this.objectSystem.objects,
+      nearbyTarget: null,
+      ping: null,
+    };
 
     this._loop = this._loop.bind(this);
   }
@@ -144,41 +131,17 @@ export class Game {
     };
   }
 
-  _isBoxBlocked(boxId, x, y, size) {
-    const rect = { x, y, w: size, h: size };
-    if (
-      rect.x < WORLD_BOUNDS.left ||
-      rect.x + rect.w > WORLD_BOUNDS.right ||
-      rect.y < WORLD_BOUNDS.top ||
-      rect.y + rect.h > WORLD_BOUNDS.bottom
-    ) {
-      return true;
-    }
-    for (const obs of this.obstacles) {
-      if (rectsOverlap(rect, obs)) return true;
-    }
-    for (const other of this.state.boxes) {
-      if (other.id === boxId || other.id === this.state.player.carryingBoxId) continue;
-      if (rectsOverlap(rect, { x: other.x, y: other.y, w: other.size, h: other.size })) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   _tryMovePlayerAxis(axis, delta) {
     const p = this.state.player;
     const nextX = axis === 'x' ? p.x + delta : p.x;
     const nextY = axis === 'y' ? p.y + delta : p.y;
 
-    // Room boundaries
     const halfW = p.width / 2;
     const halfH = p.height / 2;
     const clampedX = clamp(nextX, WORLD_BOUNDS.left + halfW, WORLD_BOUNDS.right - halfW);
     const clampedY = clamp(nextY, WORLD_BOUNDS.top + halfH, WORLD_BOUNDS.bottom - halfH);
     const pRect = this._getPlayerRect(clampedX, clampedY);
 
-    // Check static obstacles
     for (const obs of this.obstacles) {
       if (rectsOverlap(pRect, obs)) {
         if (axis === 'x') p.vx = 0;
@@ -187,18 +150,17 @@ export class Game {
       }
     }
 
-    // Check movable boxes (allow pushing when not carrying)
     for (const box of this.state.boxes) {
-      if (box.id === p.carryingBoxId) continue;
+      if (box.id === p.carryingBoxId || box.id === p.pullingBoxId) continue;
       const bRect = { x: box.x, y: box.y, w: box.size, h: box.size };
       if (rectsOverlap(pRect, bRect)) {
-        const pushX = axis === 'x' ? delta * 0.72 : 0;
-        const pushY = axis === 'y' ? delta * 0.72 : 0;
-        if (!this._isBoxBlocked(box.id, box.x + pushX, box.y + pushY, box.size)) {
-          box.x += pushX;
-          box.y += pushY;
-          p.x = axis === 'x' ? clampedX - (delta - pushX) : clampedX;
-          p.y = axis === 'y' ? clampedY - (delta - pushY) : clampedY;
+        const pushDirX = axis === 'x' ? Math.sign(delta) : 0;
+        const pushDirY = axis === 'y' ? Math.sign(delta) : 0;
+        this.objectSystem.applyPush(box, pushDirX, pushDirY, 155);
+        const moved = this.objectSystem.moveAxis(box, axis, delta * (0.78 / box.mass), [p.carryingBoxId].filter(Boolean));
+        if (moved) {
+          p.x = axis === 'x' ? clampedX - delta * 0.25 : clampedX;
+          p.y = axis === 'y' ? clampedY - delta * 0.25 : clampedY;
           return;
         }
         if (axis === 'x') p.vx = 0;
@@ -213,7 +175,7 @@ export class Game {
 
   _findNearbyTarget() {
     const p = this.state.player;
-    const interactDist = 56;
+    const interactDist = 58;
     let best = null;
     let bestDist = interactDist;
 
@@ -224,14 +186,20 @@ export class Game {
         const d = Math.hypot(cx - p.x, cy - p.y);
         if (d < bestDist) {
           bestDist = d;
-          best = { type: 'box', id: box.id, x: cx, y: box.y - 10, label: 'E: Pick Up' };
+          best = {
+            type: 'box',
+            id: box.id,
+            x: cx,
+            y: box.y - 10,
+            label: `E: Pick ${box.label} | Shift: Pull`,
+          };
         }
       }
     }
 
     for (const cust of CUSTOMERS) {
       const d = Math.hypot(cust.x - p.x, cust.y - p.y);
-      if (d < bestDist + 8) {
+      if (d < bestDist + 6) {
         bestDist = d;
         best = { type: 'customer', id: cust.id, x: cust.x, y: cust.y - 36, label: `E: Talk (${cust.label})` };
       }
@@ -242,10 +210,10 @@ export class Game {
 
   _handleInteraction() {
     const p = this.state.player;
+    p.pullingBoxId = null;
 
-    // If carrying a box, drop it in front of the player
     if (p.carryingBoxId) {
-      const box = this.state.boxes.find((b) => b.id === p.carryingBoxId);
+      const box = this.objectSystem.getById(p.carryingBoxId);
       if (box) {
         const dropX = clamp(
           p.x + p.facingX * 28 - box.size / 2,
@@ -257,11 +225,14 @@ export class Game {
           WORLD_BOUNDS.top,
           WORLD_BOUNDS.bottom - box.size
         );
-        if (!this._isBoxBlocked(box.id, dropX, dropY, box.size)) {
+        if (!this.objectSystem.isBlocked(box.id, dropX, dropY, box.size)) {
           box.x = dropX;
           box.y = dropY;
+          box.vx = p.vx * 0.45;
+          box.vy = p.vy * 0.45;
+          box.state = 'idle';
           p.carryingBoxId = null;
-          this.state.statusText = 'Parcel placed';
+          this.state.statusText = `${box.label} placed`;
         } else {
           this.state.statusText = 'No space to drop';
         }
@@ -271,43 +242,59 @@ export class Game {
 
     const target = this.state.nearbyTarget;
     if (target && target.type === 'box') {
-      p.carryingBoxId = target.id;
-      this.state.statusText = 'Carrying parcel';
+      const box = this.objectSystem.getById(target.id);
+      if (box) {
+        p.carryingBoxId = box.id;
+        box.state = 'carried';
+        this.state.statusText = `Carrying ${box.label}`;
+      }
       return;
     }
 
     if (target && target.type === 'customer') {
       const cust = CUSTOMERS.find((c) => c.id === target.id);
-      this.state.statusText = cust ? `Customer ${cust.label}: Waiting for delivery` : 'Hello!';
+      this.state.statusText = cust ? `Customer ${cust.label}: Bring items to DROP zones` : 'Hello!';
       this.state.ping = { x: target.x, y: target.y + 36, radius: 10, alpha: 0.75 };
       return;
     }
 
-    // Default inspect ping
     this.state.ping = { x: p.x, y: p.y, radius: 10, alpha: 0.9 };
     this.state.statusText = 'Inspecting shadows...';
   }
 
-  _updateDeliveries() {
-    let delivered = 0;
-    for (const box of this.state.boxes) {
-      if (box.id === this.state.player.carryingBoxId) {
-        box.deliveredTo = null;
-        continue;
+  _updatePulling(dt) {
+    const p = this.state.player;
+    const shiftHeld = this.input.isDown('ShiftLeft') || this.input.isDown('ShiftRight');
+
+    if (!shiftHeld || p.carryingBoxId) {
+      if (p.pullingBoxId) {
+        const box = this.objectSystem.getById(p.pullingBoxId);
+        if (box && box.state === 'pulled') box.state = 'idle';
+        p.pullingBoxId = null;
       }
-      const cx = box.x + box.size / 2;
-      const cy = box.y + box.size / 2;
-      let matchedZone = null;
-      for (const zone of DELIVERY_ZONES) {
-        if (cx >= zone.x && cx <= zone.x + zone.width && cy >= zone.y && cy <= zone.y + zone.height) {
-          matchedZone = zone.id;
-          break;
-        }
-      }
-      box.deliveredTo = matchedZone;
-      if (matchedZone) delivered += 1;
+      return;
     }
-    this.state.deliveredCount = delivered;
+
+    if (!p.pullingBoxId && this.state.nearbyTarget && this.state.nearbyTarget.type === 'box') {
+      p.pullingBoxId = this.state.nearbyTarget.id;
+      this.state.statusText = 'Pulling object...';
+    }
+
+    if (p.pullingBoxId) {
+      const box = this.objectSystem.getById(p.pullingBoxId);
+      if (!box) {
+        p.pullingBoxId = null;
+        return;
+      }
+      const targetX = p.x - p.facingX * 34 - box.size / 2;
+      const targetY = p.y - p.facingY * 34 - box.size / 2;
+      const dx = targetX - box.x;
+      const dy = targetY - box.y;
+      const pullForce = 6.5 / box.mass;
+      this.objectSystem.moveAxis(box, 'x', dx * pullForce * dt * 2.2, [p.id]);
+      this.objectSystem.moveAxis(box, 'y', dy * pullForce * dt * 2.2, [p.id]);
+      box.state = 'pulled';
+    }
   }
 
   _update(dt) {
@@ -321,8 +308,9 @@ export class Game {
 
     // Smooth acceleration & friction movement
     const move = this.input.getMovementVector();
-    const targetVx = move.x * p.speed;
-    const targetVy = move.y * p.speed;
+    const speedScale = p.pullingBoxId ? 0.65 : p.carryingBoxId ? 0.85 : 1;
+    const targetVx = move.x * p.speed * speedScale;
+    const targetVy = move.y * p.speed * speedScale;
     const rate = move.x !== 0 || move.y !== 0 ? p.accel : p.friction;
 
     if (p.vx < targetVx) p.vx = Math.min(targetVx, p.vx + rate * dt);
@@ -340,9 +328,8 @@ export class Game {
     this._tryMovePlayerAxis('x', p.vx * dt);
     this._tryMovePlayerAxis('y', p.vy * dt);
 
-    // Keep carried box attached to player
     if (p.carryingBoxId) {
-      const box = state.boxes.find((b) => b.id === p.carryingBoxId);
+      const box = this.objectSystem.getById(p.carryingBoxId);
       if (box) {
         box.x = p.x - box.size / 2;
         box.y = p.y - box.size - 16;
@@ -350,19 +337,20 @@ export class Game {
     }
 
     state.nearbyTarget = this._findNearbyTarget();
+    this._updatePulling(dt);
 
     if (this.input.wasPressed('Space') || this.input.wasPressed('KeyE')) {
       this._handleInteraction();
     }
 
-    this._updateDeliveries();
+    state.deliveredCount = this.objectSystem.update(dt, p.carryingBoxId, p.pullingBoxId);
 
     if (state.ping) {
       state.ping.radius += 160 * dt;
       state.ping.alpha -= 1.4 * dt;
       if (state.ping.alpha <= 0) {
         state.ping = null;
-        if (!p.carryingBoxId) {
+        if (!p.carryingBoxId && !p.pullingBoxId) {
           state.statusText = state.deliveredCount > 0
             ? `Delivered: ${state.deliveredCount}/${state.boxes.length}`
             : 'Night Market Open';

@@ -156,7 +156,7 @@ export class Renderer {
     }
     for (const box of state.boxes) {
       if (box.id === state.player.carryingBoxId) continue;
-      drawMovableBox(ctx, box);
+      drawMovableBox(ctx, box, state.elapsedTime);
     }
   }
 
@@ -164,15 +164,17 @@ export class Renderer {
     if (!state.player.carryingBoxId) return;
     const box = state.boxes.find((b) => b.id === state.player.carryingBoxId);
     if (!box) return;
-    drawMovableBox(ctx, box);
+    drawMovableBox(ctx, box, state.elapsedTime);
   }
 
   _drawInteractionPrompt(ctx, state) {
     const label = state.player.carryingBoxId
       ? 'E: Drop'
-      : state.nearbyTarget
-        ? state.nearbyTarget.label
-        : null;
+      : state.player.pullingBoxId
+        ? 'Pulling...'
+        : state.nearbyTarget
+          ? state.nearbyTarget.label
+          : null;
     if (!label) return;
 
     const x = state.player.carryingBoxId ? state.player.x : state.nearbyTarget.x;

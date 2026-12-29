@@ -141,31 +141,70 @@ export function drawCrate(ctx, crate) {
   ctx.stroke();
 }
 
-export function drawMovableBox(ctx, box) {
-  const { x, y, size, tint } = box;
+export function drawMovableBox(ctx, box, time = 0) {
+  const { x, y, size, tint, accent, type, state, deliveredTo } = box;
 
-  ctx.fillStyle = COLORS.shadow;
-  ctx.beginPath();
-  ctx.ellipse(x + size / 2, y + size + 3, size * 0.58, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Ground shadow (skip when carried overhead)
+  if (state !== 'carried') {
+    ctx.fillStyle = COLORS.shadow;
+    ctx.beginPath();
+    ctx.ellipse(x + size / 2, y + size + 3, size * 0.58, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle glow for relic delivery items or delivered objects
+  if (type === 'relic' || deliveredTo) {
+    const pulse = 0.25 + Math.sin(time * 4 + x * 0.04) * 0.1;
+    ctx.save();
+    ctx.strokeStyle = deliveredTo ? '#43c6a4' : accent || '#7fe3cb';
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = pulse;
+    ctx.strokeRect(x - 2, y - 2, size + 4, size + 4);
+    ctx.restore();
+  }
 
   ctx.fillStyle = tint;
   ctx.fillRect(x, y, size, size);
-  ctx.fillStyle = COLORS.crateHighlight;
-  ctx.fillRect(x + 2, y + 2, size - 4, 6);
-  ctx.strokeStyle = '#d9b589';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(x + 1, y + 1, size - 2, size - 2);
 
-  // Parcel strap cross
-  ctx.strokeStyle = 'rgba(20, 14, 10, 0.55)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x + size / 2, y + 2);
-  ctx.lineTo(x + size / 2, y + size - 2);
-  ctx.moveTo(x + 2, y + size / 2);
-  ctx.lineTo(x + size - 2, y + size / 2);
-  ctx.stroke();
+  if (type === 'crate') {
+    // Heavy wooden crate with corner planks
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.fillRect(x + 2, y + 2, size - 4, 6);
+    ctx.strokeStyle = '#3b281c';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y + 4);
+    ctx.lineTo(x + size - 4, y + size - 4);
+    ctx.moveTo(x + size - 4, y + 4);
+    ctx.lineTo(x + 4, y + size - 4);
+    ctx.stroke();
+  } else if (type === 'package') {
+    // Wrapped parcel with cross ribbon
+    ctx.fillStyle = accent || '#e0a9d1';
+    ctx.fillRect(x + size / 2 - 3, y + 1, 6, size - 2);
+    ctx.fillRect(x + 1, y + size / 2 - 3, size - 2, 6);
+  } else {
+    // Relic / delivery item with glowing diamond core
+    ctx.fillStyle = accent || '#7fe3cb';
+    ctx.beginPath();
+    ctx.moveTo(x + size / 2, y + 5);
+    ctx.lineTo(x + size - 5, y + size / 2);
+    ctx.lineTo(x + size / 2, y + size - 5);
+    ctx.lineTo(x + 5, y + size / 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Border highlights active state
+  ctx.strokeStyle = state === 'pulled'
+    ? '#e5a93c'
+    : state === 'carried'
+      ? '#ffd27a'
+      : deliveredTo
+        ? '#43c6a4'
+        : accent || '#d9b589';
+  ctx.lineWidth = state === 'pulled' || state === 'carried' ? 2.5 : 1.5;
+  ctx.strokeRect(x + 1, y + 1, size - 2, size - 2);
 }
 
 export function drawLantern(ctx, lantern, time) {
