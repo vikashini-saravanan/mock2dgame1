@@ -559,9 +559,13 @@ export class Renderer {
     ctx.restore();
   }
 
-  _drawSolvedBanner(ctx) {
+  _drawSolvedBanner(ctx, state) {
     const cx = this.width / 2;
     const cy = this.height / 2;
+    const lvl = state ? state.level || 1 : 1;
+    const total = state ? state.totalLevels || 2 : 2;
+    const hasNext = lvl < total;
+
     ctx.save();
     ctx.fillStyle = 'rgba(8, 12, 22, 0.86)';
     ctx.fillRect(cx - 210, cy - 72, 420, 144);
@@ -573,16 +577,22 @@ export class Renderer {
     ctx.font = 'bold 22px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('LEVEL 1 COMPLETE!', cx, cy - 34);
+    ctx.fillText(hasNext ? `LEVEL ${lvl} COMPLETE!` : 'ALL LEVELS COMPLETE!', cx, cy - 34);
 
     ctx.fillStyle = COLORS.uiText;
     ctx.font = '12px monospace';
-    ctx.fillText('All required customer deliveries fulfilled.', cx, cy - 6);
+    ctx.fillText(
+      hasNext
+        ? 'All required customer deliveries fulfilled.'
+        : 'You mastered Mimic Shadow Markets!',
+      cx,
+      cy - 6
+    );
 
-    // Continue button
-    const btnX = cx - 86;
+    // Continue / Play Again button
+    const btnX = cx - 96;
     const btnY = cy + 20;
-    const btnW = 172;
+    const btnW = 192;
     const btnH = 34;
     ctx.fillStyle = '#2f6b5e';
     ctx.fillRect(btnX, btnY, btnW, btnH);
@@ -591,7 +601,7 @@ export class Renderer {
     ctx.strokeRect(btnX, btnY, btnW, btnH);
     ctx.fillStyle = '#f2fff9';
     ctx.font = 'bold 13px monospace';
-    ctx.fillText('CONTINUE  [Enter]', cx, btnY + btnH / 2);
+    ctx.fillText(hasNext ? 'NEXT LEVEL  [Enter]' : 'PLAY AGAIN  [Enter]', cx, btnY + btnH / 2);
     ctx.restore();
   }
 
