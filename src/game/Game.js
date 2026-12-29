@@ -64,6 +64,7 @@ export class Game {
       elapsedTime: 0,
       fps: 60,
       showDebug: false,
+      showTutorial: this.currentLevel.id === 1,
       statusText: this.currentLevel.description,
       deliveredCount: 0,
       ordersCompleted: 0,
@@ -371,6 +372,10 @@ export class Game {
 
     if (this.input.wasPressed('F3')) {
       state.showDebug = !state.showDebug;
+    }
+
+    if (this.input.wasPressed('KeyH') || this.input.wasPressed('KeyT')) {
+      state.showTutorial = !state.showTutorial;
     }
 
     if (this.input.wasPressed('KeyL')) {

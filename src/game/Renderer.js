@@ -55,6 +55,8 @@ export class Renderer {
 
     if (state.puzzleSolved) {
       this._drawSolvedBanner(ctx);
+    } else if (state.showTutorial) {
+      this._drawTutorialCard(ctx);
     }
 
     if (state.showDebug) {
@@ -412,6 +414,40 @@ export class Renderer {
       this.width / 2,
       this.height - 18
     );
+    ctx.restore();
+  }
+
+  _drawTutorialCard(ctx) {
+    const w = 368;
+    const h = 132;
+    const x = this.width - w - 20;
+    const y = 62;
+    ctx.save();
+    ctx.fillStyle = 'rgba(12, 15, 28, 0.88)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = COLORS.uiAccent;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, w, h);
+
+    ctx.fillStyle = COLORS.uiAccent;
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('LEVEL 1 GUIDE  (Press H to Hide/Show)', x + 12, y + 10);
+
+    const lines = [
+      '1. Move: WASD / Arrows or Click floor',
+      '2. Objects: Push, Shift-Pull, or E to Pick/Drop',
+      '3. Mimic: R (or Right-Click) to record & replay',
+      '4. Delay: [ / ] adjusts shadow replay delay',
+      '5. Lights & Orders: L flips LIT/DRK customer needs',
+      '6. Deliver: Match goods into the right DROP zone',
+    ];
+    ctx.fillStyle = COLORS.uiText;
+    ctx.font = '10.5px monospace';
+    lines.forEach((line, i) => {
+      ctx.fillText(line, x + 12, y + 32 + i * 16);
+    });
     ctx.restore();
   }
 
