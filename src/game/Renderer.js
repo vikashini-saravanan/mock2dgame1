@@ -320,28 +320,68 @@ export class Renderer {
 
   _drawHud(ctx, state) {
     ctx.save();
-    ctx.fillStyle = 'rgba(12, 13, 20, 0.78)';
-    ctx.fillRect(16, 14, 290, 34);
-    ctx.strokeStyle = '#2d3352';
+    // Top compact HUD bar
+    ctx.fillStyle = 'rgba(10, 12, 20, 0.84)';
+    ctx.fillRect(14, 10, this.width - 28, 44);
+    ctx.strokeStyle = '#32385a';
     ctx.lineWidth = 1;
-    ctx.strokeRect(16, 14, 290, 34);
+    ctx.strokeRect(14, 10, this.width - 28, 44);
 
+    // Title & Level
     ctx.fillStyle = COLORS.uiAccent;
-    ctx.font = 'bold 13px monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('MIMIC SHADOW MARKETS', 28, 31);
-
-    ctx.fillStyle = state.ordersCompleted === state.totalOrders ? '#43c6a4' : COLORS.uiText;
     ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'left';
-    ctx.fillText(`ORDERS: ${state.ordersCompleted}/${state.totalOrders}`, 320, 31);
-
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MIMIC SHADOW MARKETS', 24, 24);
     ctx.fillStyle = COLORS.uiMuted;
-    ctx.font = '12px monospace';
+    ctx.font = '11px monospace';
+    ctx.fillText(`LVL ${state.level || 1}  |  ${state.lightingMode ? state.lightingMode.label : 'FULL LIGHT'}`, 24, 41);
+
+    // Compact delivery progress bar
+    const progX = 246;
+    const progY = 27;
+    const progW = 128;
+    const ratio = state.totalOrders > 0 ? state.ordersCompleted / state.totalOrders : 0;
+    ctx.fillStyle = COLORS.uiText;
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(`PROGRESS ${state.ordersCompleted}/${state.totalOrders}`, progX, 20);
+    ctx.fillStyle = '#1f243b';
+    ctx.fillRect(progX, progY + 4, progW, 9);
+    ctx.fillStyle = ratio >= 1 ? '#43c6a4' : '#e5a93c';
+    ctx.fillRect(progX, progY + 4, progW * ratio, 9);
+    ctx.strokeStyle = '#3b4269';
+    ctx.strokeRect(progX, progY + 4, progW, 9);
+
+    // Compact customer orders summary
+    ctx.font = 'bold 10px monospace';
+    let ox = 400;
+    for (const cust of CUSTOMERS) {
+      const info = state.customerStatus ? state.customerStatus[cust.id] : null;
+      const done = info && info.satisfied;
+      const req = info ? info.requiredLabel : cust.brightReq.label;
+      ctx.fillStyle = done ? '#43c6a4' : info && !info.isLit ? '#c4b5fd' : '#ffe8b0';
+      const txt = done ? `${cust.label}:OK` : `${cust.label}:${req}->${cust.zoneLabel.replace('DROP ', '')}`;
+      ctx.fillText(txt, ox, 24);
+      ox += 82;
+    }
+
+    // Available goods chips
+    ctx.font = '10px monospace';
+    let gx = 400;
+    for (const box of state.boxes) {
+      const color = box.state === 'delivered' ? '#43c6a4' : box.accent || '#e6e8f2';
+      ctx.fillStyle = color;
+      ctx.fillRect(gx, 37, 7, 7);
+      ctx.fillStyle = COLORS.uiMuted;
+      ctx.fillText(box.label, gx + 10, 41);
+      gx += 56;
+    }
+
+    // Right-aligned live status message
+    ctx.fillStyle = COLORS.uiText;
+    ctx.font = '11px monospace';
     ctx.textAlign = 'right';
-    const modeLabel = state.lightingMode ? `[${state.lightingMode.label}]  ` : '';
-    ctx.fillText(`${modeLabel}${state.statusText}`, this.width - 20, 31);
+    ctx.fillText(state.statusText, this.width - 24, 32);
     ctx.restore();
   }
 
