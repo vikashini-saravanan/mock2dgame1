@@ -11,6 +11,7 @@ import {
   WORLD_BOUNDS,
 } from './constants.js';
 import { Input } from './Input.js';
+import { LEVELS } from './levels.js';
 import { MimicSystem } from './MimicSystem.js';
 import { clamp, ObjectSystem, rectsOverlap } from './ObjectSystem.js';
 import { Renderer } from './Renderer.js';
@@ -52,18 +53,21 @@ export class Game {
       })),
     ];
 
-    this.blockers = MOVING_BLOCKERS.map((b) => ({ ...b }));
-    this.objectSystem = new ObjectSystem(MOVABLE_OBJECTS, this.obstacles, this.blockers);
+    this.currentLevel = LEVELS[0];
+    this.blockers = (this.currentLevel.blockers || []).map((b) => ({ ...b }));
+    this.objectSystem = new ObjectSystem(this.currentLevel.objects || MOVABLE_OBJECTS, this.obstacles, this.blockers);
     this.mimicSystem = new MimicSystem();
 
     this.state = {
+      level: this.currentLevel.id,
+      levelName: this.currentLevel.name,
       elapsedTime: 0,
       fps: 60,
       showDebug: false,
-      statusText: 'Night Market Open',
+      statusText: this.currentLevel.description,
       deliveredCount: 0,
       ordersCompleted: 0,
-      totalOrders: CUSTOMERS.length,
+      totalOrders: (this.currentLevel.customers || CUSTOMERS).length,
       puzzleSolved: false,
       zoneStates: {},
       player: {
