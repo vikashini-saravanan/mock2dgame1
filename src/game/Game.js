@@ -177,13 +177,28 @@ export class Game {
       if (box.id === p.carryingBoxId || box.id === p.pullingBoxId) continue;
       const bRect = { x: box.x, y: box.y, w: box.size, h: box.size };
       if (rectsOverlap(pRect, bRect)) {
-        const pushDirX = axis === 'x' ? Math.sign(delta) : 0;
-        const pushDirY = axis === 'y' ? Math.sign(delta) : 0;
-        this.objectSystem.applyPush(box, pushDirX, pushDirY, 155);
-        const moved = this.objectSystem.moveAxis(box, axis, delta * (0.78 / box.mass), [p.carryingBoxId].filter(Boolean));
+        const curRect = this._getPlayerRect(p.x, p.y);
+        // If already overlapping, allow moving away freely without getting stuck
+        if (rectsOverlap(curRect, bRect)) {
+          const bCx = box.x + box.size / 2;
+          const bCy = box.y + box.size / 2;
+          const movingAway =
+            (axis === 'x' && Math.sign(delta) !== Math.sign(bCx - p.x)) ||
+            (axis === 'y' && Math.sign(delta) !== Math.sign(bCy - p.y));
+          if (movingAway) {
+            p.x = clampedX;
+            p.y = clampedY;
+            return;
+          }
+        }
+        const pushDelta = delta * (0.85 / box.mass);
+        const moved = this.objectSystem.moveAxis(box, axis, pushDelta, [p.carryingBoxId].filter(Boolean));
         if (moved) {
-          p.x = axis === 'x' ? clampedX - delta * 0.25 : clampedX;
-          p.y = axis === 'y' ? clampedY - delta * 0.25 : clampedY;
+          box.vx = 0;
+          box.vy = 0;
+          box.state = 'pushed';
+          p.x = axis === 'x' ? clampedX - (delta - pushDelta) : clampedX;
+          p.y = axis === 'y' ? clampedY - (delta - pushDelta) : clampedY;
           return;
         }
         if (axis === 'x') p.vx = 0;
@@ -238,25 +253,40 @@ export class Game {
     if (p.carryingBoxId) {
       const box = this.objectSystem.getById(p.carryingBoxId);
       if (box) {
-        const dropX = clamp(
-          p.x + p.facingX * 28 - box.size / 2,
-          WORLD_BOUNDS.left,
-          WORLD_BOUNDS.right - box.size
-        );
-        const dropY = clamp(
-          p.y + p.facingY * 28 - box.size / 2,
-          WORLD_BOUNDS.top,
-          WORLD_BOUNDS.bottom - box.size
-        );
-        if (!this.objectSystem.isBlocked(box.id, dropX, dropY, box.size)) {
-          box.x = dropX;
-          box.y = dropY;
-          box.vx = p.vx * 0.45;
-          box.vy = p.vy * 0.45;
-          box.state = 'idle';
-          p.carryingBoxId = null;
-          this.state.statusText = `${box.label} placed`;
-        } else {
+        const fx = p.facingX || 0;
+        const fy = p.facingY || (fx === 0 ? 1 : 0);
+        const dirs = [
+          [fx, fy],
+          [0, 1],
+          [0, -1],
+          [1, 0],
+          [-1, 0],
+        ];
+        const gap = 6;
+        let placed = false;
+        for (const [dx, dy] of dirs) {
+          if (dx === 0 && dy === 0) continue;
+          const offX = dx !== 0 ? dx * (p.width / 2 + box.size / 2 + gap) : 0;
+          const offY = dy !== 0 ? dy * (p.height / 2 + box.size / 2 + gap) : 0;
+          const dropX = clamp(p.x + offX - box.size / 2, WORLD_BOUNDS.left, WORLD_BOUNDS.right - box.size);
+          const dropY = clamp(p.y + offY - box.size / 2, WORLD_BOUNDS.top, WORLD_BOUNDS.bottom - box.size);
+          const dRect = { x: dropX, y: dropY, w: box.size, h: box.size };
+          if (
+            !this.objectSystem.isBlocked(box.id, dropX, dropY, box.size) &&
+            !rectsOverlap(this._getPlayerRect(p.x, p.y), dRect)
+          ) {
+            box.x = dropX;
+            box.y = dropY;
+            box.vx = 0;
+            box.vy = 0;
+            box.state = 'idle';
+            p.carryingBoxId = null;
+            this.state.statusText = `${box.label} placed`;
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) {
           this.state.statusText = 'No space to drop';
         }
       }
