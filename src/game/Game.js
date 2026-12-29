@@ -30,32 +30,9 @@ export class Game {
     this.fpsTimer = 0;
     this.frameCount = 0;
 
-    // Static solid obstacles derived from environment constants
-    this.obstacles = [
-      ...MARKET_STALLS.map((s) => ({
-        id: s.id,
-        x: s.x + 4,
-        y: s.y + 20,
-        w: s.width - 8,
-        h: s.height - 20,
-      })),
-      ...MARKET_CRATES.map((c, i) => ({
-        id: `crate-${i}`,
-        x: c.x,
-        y: c.y,
-        w: c.size,
-        h: c.size,
-      })),
-      ...CUSTOMERS.map((c) => ({
-        id: c.id,
-        x: c.x - 10,
-        y: c.y - 6,
-        w: 20,
-        h: 22,
-      })),
-    ];
-
+    // Static solid obstacles derived from environment constants + active level customers
     this.currentLevel = LEVELS[0];
+    this._rebuildObstacles();
     this.blockers = (this.currentLevel.blockers || []).map((b) => ({ ...b }));
     this.objectSystem = new ObjectSystem(this.currentLevel.objects || MOVABLE_OBJECTS, this.obstacles, this.blockers);
     this.mimicSystem = new MimicSystem();
@@ -368,6 +345,33 @@ export class Game {
     }
   }
 
+  _rebuildObstacles() {
+    const activeCustomers = this.currentLevel.customers || CUSTOMERS;
+    this.obstacles = [
+      ...MARKET_STALLS.map((s) => ({
+        id: s.id,
+        x: s.x + 4,
+        y: s.y + 20,
+        w: s.width - 8,
+        h: s.height - 20,
+      })),
+      ...MARKET_CRATES.map((c, i) => ({
+        id: `crate-${i}`,
+        x: c.x,
+        y: c.y,
+        w: c.size,
+        h: c.size,
+      })),
+      ...activeCustomers.map((c) => ({
+        id: c.id,
+        x: c.x - 10,
+        y: c.y - 6,
+        w: 20,
+        h: 22,
+      })),
+    ];
+  }
+
   _resetPuzzle() {
     const p = this.state.player;
     const start = this.currentLevel.playerStart || PLAYER_DEFAULTS;
@@ -380,6 +384,7 @@ export class Game {
     p.carryingBoxId = null;
     p.pullingBoxId = null;
 
+    this._rebuildObstacles();
     this.blockers = (this.currentLevel.blockers || []).map((b) => ({ ...b }));
     this.objectSystem = new ObjectSystem(
       this.currentLevel.objects || MOVABLE_OBJECTS,

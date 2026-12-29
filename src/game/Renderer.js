@@ -155,7 +155,10 @@ export class Renderer {
   }
 
   _drawDeliveryZones(ctx, state) {
+    const activeCustomers = state.customers || CUSTOMERS;
+    const activeZoneIds = new Set(activeCustomers.map((c) => c.zoneId));
     for (const zone of DELIVERY_ZONES) {
+      if (!activeZoneIds.has(zone.id)) continue;
       const zs = state.zoneStates ? state.zoneStates[zone.id] : null;
       drawDeliveryZone(ctx, zone, state.elapsedTime, zs);
     }
