@@ -70,25 +70,35 @@ export function drawCustomer(ctx, customer, time, info = null) {
   ctx.fill();
 
   // Requirement bubble above customer (reflects current BRIGHT or DARK state)
+  const changeTimer = info && info.changeTimer ? info.changeTimer : 0;
   const lightTag = isLit ? 'LIT' : 'DRK';
+  const changedTag = changeTimer > 0 && !satisfied ? ' *NEW' : '';
   const badgeText = satisfied
     ? `${label}: OK`
-    : `${label}[${lightTag}]: ${requiredLabel} -> ${zoneLabel}`;
+    : `${label}[${lightTag}]: ${requiredLabel} -> ${zoneLabel}${changedTag}`;
   ctx.font = 'bold 9px monospace';
   const badgeW = Math.max(54, ctx.measureText(badgeText).width + 10);
+
+  ctx.save();
+  if (changeTimer > 0 && !satisfied) {
+    ctx.shadowColor = isLit ? '#ffd27a' : '#a78bfa';
+    ctx.shadowBlur = 10 + Math.sin(time * 16) * 4;
+  }
   ctx.fillStyle = satisfied
     ? 'rgba(25, 62, 54, 0.92)'
     : isLit
       ? 'rgba(32, 28, 18, 0.9)'
       : 'rgba(14, 16, 36, 0.92)';
   ctx.fillRect(x - badgeW / 2, y - 34 + bob, badgeW, 15);
-  ctx.strokeStyle = satisfied ? '#43c6a4' : isLit ? '#ffd27a' : '#8a82e6';
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = satisfied ? '#43c6a4' : isLit ? '#ffd27a' : '#a78bfa';
+  ctx.lineWidth = changeTimer > 0 ? 2 : 1.2;
   ctx.strokeRect(x - badgeW / 2, y - 34 + bob, badgeW, 15);
-  ctx.fillStyle = satisfied ? '#7fe3cb' : isLit ? '#ffe8b0' : '#cfcaff';
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = satisfied ? '#7fe3cb' : isLit ? '#ffe8b0' : '#ddd6fe';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(badgeText, x, y - 26 + bob);
+  ctx.restore();
 }
 
 export function drawDeliveryZone(ctx, zone, time, zoneState = null) {

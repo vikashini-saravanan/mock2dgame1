@@ -436,12 +436,22 @@ export class Game {
       const matched = itemsInZone.some((b) => b.type === req.type);
       const hasWrongItem = !matched && itemsInZone.length > 0;
 
+      const prevInfo = prevStatus[cust.id];
+      const lightChanged = prevInfo && prevInfo.isLit !== isLit;
+      let changeTimer = prevInfo && prevInfo.changeTimer ? Math.max(0, prevInfo.changeTimer - dt) : 0;
+      if (lightChanged) {
+        changeTimer = 1.6;
+        state.statusText = `Customer ${cust.label} (${isLit ? 'LIT' : 'DARK'}) now needs ${req.label}!`;
+        state.ping = { x: cust.x, y: cust.y - 10, radius: 10, alpha: 0.9 };
+      }
+
       state.customerStatus[cust.id] = {
         isLit,
         requiredType: req.type,
         requiredLabel: req.label,
         satisfied: matched,
         hasWrongItem,
+        changeTimer,
       };
 
       state.zoneStates[cust.zoneId] = {
