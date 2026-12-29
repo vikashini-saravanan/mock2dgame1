@@ -74,7 +74,7 @@ export class Game {
       deliveredCount: 0,
       ordersCompleted: 0,
       totalOrders: (this.currentLevel.customers || CUSTOMERS).length,
-      gameState: 'playing', // 'playing' | 'victory' | 'defeat'
+      gameState: 'menu', // 'menu' | 'playing' | 'victory' | 'defeat'
       puzzleSolved: false,
       defeatReason: null,
       zoneStates: {},
@@ -369,8 +369,9 @@ export class Game {
 
   _resetPuzzle() {
     const p = this.state.player;
-    p.x = PLAYER_DEFAULTS.x;
-    p.y = PLAYER_DEFAULTS.y;
+    const start = this.currentLevel.playerStart || PLAYER_DEFAULTS;
+    p.x = start.x;
+    p.y = start.y;
     p.vx = 0;
     p.vy = 0;
     p.facingX = 0;
@@ -378,10 +379,19 @@ export class Game {
     p.carryingBoxId = null;
     p.pullingBoxId = null;
 
-    this.blockers = MOVING_BLOCKERS.map((b) => ({ ...b }));
-    this.objectSystem = new ObjectSystem(MOVABLE_OBJECTS, this.obstacles, this.blockers);
+    this.blockers = (this.currentLevel.blockers || []).map((b) => ({ ...b }));
+    this.objectSystem = new ObjectSystem(
+      this.currentLevel.objects || MOVABLE_OBJECTS,
+      this.obstacles,
+      this.blockers
+    );
     this.state.boxes = this.objectSystem.objects;
     this.state.blockers = this.blockers;
+    this.state.selectedObjectId = null;
+    this.state.moveTarget = null;
+    this.state.particles = [];
+    this.state.zoneStates = {};
+    this.state.customerStatus = {};
     this.mimicSystem.clear();
     this.state.level = this.currentLevel.id;
     this.state.levelName = this.currentLevel.name;
@@ -394,6 +404,7 @@ export class Game {
     this.state.gameState = 'playing';
     this.state.puzzleSolved = false;
     this.state.defeatReason = null;
+    this.state.showTutorial = this.currentLevel.id === 1;
     this.state.statusText = this.currentLevel.description || 'Puzzle Reset';
   }
 
@@ -413,6 +424,23 @@ export class Game {
     if (this.input.wasPressed('KeyM')) {
       const muted = this.audio.toggleMute();
       state.statusText = muted ? 'Audio Muted (M)' : 'Audio Enabled (M)';
+    }
+
+    // Main menu handling
+    if (state.gameState === 'menu') {
+      const enterPressed = this.input.wasPressed('Enter') || this.input.wasPressed('Space');
+      const clickedPlay =
+        this.input.mouse.justClicked &&
+        this.input.mouse.x >= this.renderer.width / 2 - 96 &&
+        this.input.mouse.x <= this.renderer.width / 2 + 96 &&
+        this.input.mouse.y >= this.renderer.height / 2 + 26 &&
+        this.input.mouse.y <= this.renderer.height / 2 + 64;
+      if (enterPressed || clickedPlay) {
+        this.currentLevel = LEVELS[0];
+        this._resetPuzzle();
+        this.audio.playLightSwitch();
+      }
+      return;
     }
 
     if (this.input.wasPressed('KeyL')) {
@@ -642,11 +670,12 @@ export class Game {
     this.mimicSystem.update(dt, this.objectSystem, this.blockers);
 
     // Evaluate lighting state, zone validity, & dynamic customer requirements
+    const activeCustomers = this.currentLevel.customers || CUSTOMERS;
     const disabled = state.lightingMode.disabledLanterns;
     let satisfiedCount = 0;
     const prevStatus = { ...state.customerStatus };
 
-    for (const cust of CUSTOMERS) {
+    for (const cust of activeCustomers) {
       let isLit = Math.hypot(cust.x - p.x, cust.y - p.y) <= 95; // Player handheld lantern
       if (!isLit) {
         for (let i = 0; i < LANTERNS.length; i++) {
@@ -725,7 +754,7 @@ export class Game {
 
     const prevGameState = state.gameState;
     state.ordersCompleted = satisfiedCount;
-    state.puzzleSolved = satisfiedCount === CUSTOMERS.length;
+    state.puzzleSolved = satisfiedCount === activeCustomers.length;
 
     if (state.puzzleSolved) {
       state.gameState = 'victory';
@@ -771,7 +800,7 @@ export class Game {
       }
     }
 
-    if (satisfiedCount === CUSTOMERS.length && !p.carryingBoxId && !p.pullingBoxId) {
+    if (satisfiedCount === activeCustomers.length && !p.carryingBoxId && !p.pullingBoxId) {
       state.statusText = 'All orders fulfilled!';
     }
 

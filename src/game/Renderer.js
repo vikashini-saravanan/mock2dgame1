@@ -54,7 +54,9 @@ export class Renderer {
     this._drawVignette(ctx);
     this._drawHud(ctx, state);
 
-    if (state.gameState === 'victory') {
+    if (state.gameState === 'menu') {
+      this._drawMainMenu(ctx);
+    } else if (state.gameState === 'victory') {
       this._drawSolvedBanner(ctx, state);
     } else if (state.gameState === 'defeat') {
       this._drawDefeatBanner(ctx, state);
@@ -472,6 +474,48 @@ export class Renderer {
     lines.forEach((line, i) => {
       ctx.fillText(line, x + 12, y + 32 + i * 16);
     });
+    ctx.restore();
+  }
+
+  _drawMainMenu(ctx) {
+    const cx = this.width / 2;
+    const cy = this.height / 2;
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 10, 18, 0.76)';
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    ctx.fillStyle = 'rgba(14, 17, 30, 0.94)';
+    ctx.fillRect(cx - 240, cy - 110, 480, 210);
+    ctx.strokeStyle = COLORS.uiAccent;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(cx - 240, cy - 110, 480, 210);
+
+    ctx.fillStyle = COLORS.uiAccent;
+    ctx.font = 'bold 26px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MIMIC SHADOW MARKETS', cx, cy - 62);
+
+    ctx.fillStyle = COLORS.uiText;
+    ctx.font = '12px monospace';
+    ctx.fillText('A 2D Light, Shadow & Delayed-Mimic Delivery Puzzle', cx, cy - 28);
+
+    ctx.fillStyle = COLORS.uiMuted;
+    ctx.font = '11px monospace';
+    ctx.fillText('2 Levels  •  WASD/Click Move  •  R Mimic  •  L Light  •  M Mute', cx, cy - 2);
+
+    const btnX = cx - 96;
+    const btnY = cy + 26;
+    const btnW = 192;
+    const btnH = 38;
+    ctx.fillStyle = '#2f6b5e';
+    ctx.fillRect(btnX, btnY, btnW, btnH);
+    ctx.strokeStyle = '#7fe3cb';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(btnX, btnY, btnW, btnH);
+    ctx.fillStyle = '#f2fff9';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('PLAY  [Enter]', cx, btnY + btnH / 2);
     ctx.restore();
   }
 
