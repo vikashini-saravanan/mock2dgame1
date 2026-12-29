@@ -6,44 +6,118 @@ export function drawStall(ctx, stall) {
   // Ground shadow
   ctx.fillStyle = COLORS.shadow;
   ctx.beginPath();
-  ctx.ellipse(x + width / 2, y + height + 8, width * 0.52, 12, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + width / 2, y + height + 6, width * 0.52, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Back frame & posts
   ctx.fillStyle = COLORS.stallWoodDark;
-  ctx.fillRect(x + 8, y + 26, width - 16, height - 26);
+  ctx.fillRect(x + 8, y + 24, width - 16, height - 24);
 
   ctx.fillStyle = COLORS.stallWood;
-  ctx.fillRect(x + 8, y + 26, 10, height - 26);
-  ctx.fillRect(x + width - 18, y + 26, 10, height - 26);
+  ctx.fillRect(x + 8, y + 24, 10, height - 24);
+  ctx.fillRect(x + width - 18, y + 24, 10, height - 24);
 
   // Counter
   ctx.fillStyle = COLORS.stallWood;
-  ctx.fillRect(x + 4, y + height - 24, width - 8, 22);
-  ctx.fillStyle = '#5f4134';
-  ctx.fillRect(x + 2, y + height - 26, width - 4, 6);
+  ctx.fillRect(x + 4, y + height - 22, width - 8, 20);
+  ctx.fillStyle = '#684739';
+  ctx.fillRect(x + 2, y + height - 24, width - 4, 5);
 
   // Striped awning roof
   const stripes = 6;
   const stripeW = width / stripes;
   for (let i = 0; i < stripes; i++) {
     ctx.fillStyle = i % 2 === 0 ? roofColor : '#242031';
-    ctx.fillRect(x + i * stripeW, y, stripeW + 0.5, 32);
+    ctx.fillRect(x + i * stripeW, y, stripeW + 0.5, 30);
   }
   ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-  ctx.fillRect(x, y + 26, width, 6);
+  ctx.fillRect(x, y + 24, width, 6);
 
-  // Small hanging sign
+  // Hanging sign
   ctx.fillStyle = '#1b1d2e';
-  ctx.fillRect(x + width / 2 - 34, y + 36, 68, 16);
+  ctx.fillRect(x + width / 2 - 34, y + 34, 68, 16);
   ctx.strokeStyle = '#6c5a49';
   ctx.lineWidth = 1;
-  ctx.strokeRect(x + width / 2 - 34, y + 36, 68, 16);
+  ctx.strokeRect(x + width / 2 - 34, y + 34, 68, 16);
   ctx.fillStyle = COLORS.uiAccent;
   ctx.font = 'bold 10px monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(label, x + width / 2, y + 44.5);
+  ctx.fillText(label, x + width / 2, y + 42.5);
+}
+
+export function drawCustomer(ctx, customer, time) {
+  const { x, y, cloakColor, hatColor, label } = customer;
+  const bob = Math.sin(time * 2.6 + x * 0.03) * 1.1;
+
+  // Ground shadow
+  ctx.fillStyle = COLORS.shadow;
+  ctx.beginPath();
+  ctx.ellipse(x, y + 15, 13, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Body
+  ctx.fillStyle = cloakColor;
+  ctx.fillRect(x - 10, y - 4 + bob, 20, 18);
+
+  // Head / hood
+  ctx.fillStyle = hatColor;
+  ctx.beginPath();
+  ctx.arc(x, y - 9 + bob, 8.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Small tag above customer
+  ctx.fillStyle = 'rgba(12, 14, 24, 0.78)';
+  ctx.fillRect(x - 9, y - 31 + bob, 18, 13);
+  ctx.strokeStyle = hatColor;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x - 9, y - 31 + bob, 18, 13);
+  ctx.fillStyle = '#f2f4fa';
+  ctx.font = 'bold 9px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y - 24 + bob);
+}
+
+export function drawDeliveryZone(ctx, zone, time) {
+  const pulse = 0.75 + Math.sin(time * 2.4 + zone.x * 0.01) * 0.25;
+  ctx.save();
+
+  ctx.fillStyle = zone.color === '#43c6a4'
+    ? `rgba(67, 198, 164, ${(0.09 * pulse).toFixed(3)})`
+    : `rgba(229, 169, 60, ${(0.09 * pulse).toFixed(3)})`;
+  ctx.fillRect(zone.x, zone.y, zone.width, zone.height);
+
+  ctx.strokeStyle = zone.color;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([7, 5]);
+  ctx.strokeRect(zone.x + 1, zone.y + 1, zone.width - 2, zone.height - 2);
+  ctx.setLineDash([]);
+
+  // Corner brackets
+  const c = 10;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(zone.x, zone.y + c);
+  ctx.lineTo(zone.x, zone.y);
+  ctx.lineTo(zone.x + c, zone.y);
+  ctx.moveTo(zone.x + zone.width - c, zone.y);
+  ctx.lineTo(zone.x + zone.width, zone.y);
+  ctx.lineTo(zone.x + zone.width, zone.y + c);
+  ctx.moveTo(zone.x, zone.y + zone.height - c);
+  ctx.lineTo(zone.x, zone.y + zone.height);
+  ctx.lineTo(zone.x + c, zone.y + zone.height);
+  ctx.moveTo(zone.x + zone.width - c, zone.y + zone.height);
+  ctx.lineTo(zone.x + zone.width, zone.y + zone.height);
+  ctx.lineTo(zone.x + zone.width, zone.y + zone.height - c);
+  ctx.stroke();
+
+  ctx.fillStyle = zone.color;
+  ctx.font = 'bold 11px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(zone.label, zone.x + zone.width / 2, zone.y + zone.height / 2);
+  ctx.restore();
 }
 
 export function drawCrate(ctx, crate) {
@@ -67,9 +141,36 @@ export function drawCrate(ctx, crate) {
   ctx.stroke();
 }
 
+export function drawMovableBox(ctx, box) {
+  const { x, y, size, tint } = box;
+
+  ctx.fillStyle = COLORS.shadow;
+  ctx.beginPath();
+  ctx.ellipse(x + size / 2, y + size + 3, size * 0.58, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = tint;
+  ctx.fillRect(x, y, size, size);
+  ctx.fillStyle = COLORS.crateHighlight;
+  ctx.fillRect(x + 2, y + 2, size - 4, 6);
+  ctx.strokeStyle = '#d9b589';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x + 1, y + 1, size - 2, size - 2);
+
+  // Parcel strap cross
+  ctx.strokeStyle = 'rgba(20, 14, 10, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x + size / 2, y + 2);
+  ctx.lineTo(x + size / 2, y + size - 2);
+  ctx.moveTo(x + 2, y + size / 2);
+  ctx.lineTo(x + size - 2, y + size / 2);
+  ctx.stroke();
+}
+
 export function drawLantern(ctx, lantern, time) {
-  const flicker = 1 + Math.sin(time * 5.2 + lantern.x * 0.05) * 0.06;
-  const radius = 58 * flicker;
+  const flicker = 1 + Math.sin(time * 5.2 + lantern.x * 0.05) * 0.05;
+  const radius = (lantern.radius || 72) * flicker;
 
   // Warm radial glow
   const grad = ctx.createRadialGradient(
@@ -89,9 +190,9 @@ export function drawLantern(ctx, lantern, time) {
 
   // Lantern post/housing
   ctx.fillStyle = '#2d2938';
-  ctx.fillRect(lantern.x - 5, lantern.y - 7, 10, 14);
+  ctx.fillRect(lantern.x - 4, lantern.y - 6, 8, 12);
   ctx.fillStyle = COLORS.lanternCore;
-  ctx.fillRect(lantern.x - 3, lantern.y - 4, 6, 8);
+  ctx.fillRect(lantern.x - 2.5, lantern.y - 3.5, 5, 7);
 }
 
 export function drawPlayer(ctx, player, time) {
