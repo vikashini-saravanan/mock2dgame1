@@ -10,6 +10,7 @@ import {
   WORLD_BOUNDS,
 } from './constants.js';
 import { Input } from './Input.js';
+import { MimicSystem } from './MimicSystem.js';
 import { clamp, ObjectSystem, rectsOverlap } from './ObjectSystem.js';
 import { Renderer } from './Renderer.js';
 
@@ -51,6 +52,7 @@ export class Game {
     ];
 
     this.objectSystem = new ObjectSystem(MOVABLE_OBJECTS, this.obstacles);
+    this.mimicSystem = new MimicSystem();
 
     this.state = {
       elapsedTime: 0,
@@ -75,6 +77,7 @@ export class Game {
         pullingBoxId: null,
       },
       boxes: this.objectSystem.objects,
+      mimic: this.mimicSystem,
       lightingIndex: 0,
       lightingMode: LIGHTING_MODES[0],
       customerStatus: {},
@@ -332,6 +335,31 @@ export class Game {
       state.statusText = `Light: ${state.lightingMode.label}`;
     }
 
+    if (this.input.wasPressed('KeyR')) {
+      const targetBox = p.carryingBoxId
+        ? this.objectSystem.getById(p.carryingBoxId)
+        : p.pullingBoxId
+          ? this.objectSystem.getById(p.pullingBoxId)
+          : state.nearbyTarget && state.nearbyTarget.type === 'box'
+            ? this.objectSystem.getById(state.nearbyTarget.id)
+            : null;
+      const res = this.mimicSystem.toggleRecording(targetBox);
+      if (res.action === 'started') {
+        state.statusText = `Recording ${res.label}... (R to spawn mimic)`;
+      } else if (res.action === 'spawned') {
+        state.statusText = `Shadow Mimic of ${res.label} active!`;
+      } else if (res.action === 'cancelled') {
+        state.statusText = 'Recording cancelled';
+      } else {
+        state.statusText = 'Move near an object to record (R)';
+      }
+    }
+
+    if (this.input.wasPressed('KeyC')) {
+      this.mimicSystem.clear();
+      state.statusText = 'Shadow Mimic cleared';
+    }
+
     // Smooth acceleration & friction movement
     const move = this.input.getMovementVector();
     const speedScale = p.pullingBoxId ? 0.65 : p.carryingBoxId ? 0.85 : 1;
@@ -370,6 +398,7 @@ export class Game {
     }
 
     state.deliveredCount = this.objectSystem.update(dt, p.carryingBoxId, p.pullingBoxId);
+    this.mimicSystem.update(dt, this.objectSystem);
 
     // Evaluate lighting state & dynamic customer requirements
     const disabled = state.lightingMode.disabledLanterns;

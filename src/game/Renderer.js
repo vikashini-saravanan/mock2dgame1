@@ -39,6 +39,7 @@ export class Renderer {
     this._drawWalls(ctx);
     this._drawShadowZones(ctx);
     this._drawDeliveryZones(ctx, state);
+    this._drawMimicLayer(ctx, state);
     this._drawMarketProps(ctx, state);
     this._drawPingEffect(ctx, state);
     drawPlayer(ctx, state.player, state.elapsedTime);
@@ -143,6 +144,56 @@ export class Renderer {
   _drawDeliveryZones(ctx, state) {
     for (const zone of DELIVERY_ZONES) {
       drawDeliveryZone(ctx, zone, state.elapsedTime);
+    }
+  }
+
+  _drawMimicLayer(ctx, state) {
+    const mimic = state.mimic;
+    if (!mimic) return;
+
+    // Draw recorded path trail
+    const trail = mimic.recording
+      ? mimic.samples
+      : mimic.shadowCopy
+        ? mimic.shadowCopy.samples
+        : null;
+
+    if (trail && trail.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = mimic.recording
+        ? 'rgba(255, 92, 122, 0.55)'
+        : 'rgba(155, 130, 245, 0.42)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      for (let i = 0; i < trail.length; i++) {
+        const px = trail[i].x + trail[i].size / 2;
+        const py = trail[i].y + trail[i].size / 2;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Draw the shadow mimic copy
+    if (mimic.shadowCopy) {
+      const sc = mimic.shadowCopy;
+      const pulse = sc.waiting ? 0.32 + Math.sin(state.elapsedTime * 8) * 0.12 : 0.65;
+      ctx.save();
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = '#1b1336';
+      ctx.fillRect(sc.x, sc.y, sc.size, sc.size);
+      ctx.strokeStyle = '#9b82f5';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sc.x + 1, sc.y + 1, sc.size - 2, sc.size - 2);
+      ctx.fillStyle = '#d8ceff';
+      ctx.font = 'bold 9px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sc.waiting ? '...' : 'SHDW', sc.x + sc.size / 2, sc.y + sc.size / 2);
+      ctx.restore();
     }
   }
 
