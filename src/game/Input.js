@@ -3,7 +3,14 @@ export class Input {
     this.canvas = canvas;
     this.keys = new Set();
     this.justPressed = new Set();
-    this.mouse = { x: 0, y: 0, down: false, inside: false };
+    this.mouse = {
+      x: 0,
+      y: 0,
+      down: false,
+      inside: false,
+      justClicked: false,
+      rightClicked: false,
+    };
 
     this._onKeyDown = (e) => {
       const code = e.code;
@@ -34,8 +41,17 @@ export class Input {
       this.mouse.inside = true;
     };
 
-    this._onMouseDown = () => {
-      this.mouse.down = true;
+    this._onMouseDown = (e) => {
+      if (e.button === 2) {
+        this.mouse.rightClicked = true;
+      } else {
+        this.mouse.down = true;
+        this.mouse.justClicked = true;
+      }
+    };
+
+    this._onContextMenu = (e) => {
+      e.preventDefault();
     };
 
     this._onMouseUp = () => {
@@ -52,6 +68,7 @@ export class Input {
     window.addEventListener('blur', this._onBlur);
     this.canvas.addEventListener('mousemove', this._onMouseMove);
     this.canvas.addEventListener('mousedown', this._onMouseDown);
+    this.canvas.addEventListener('contextmenu', this._onContextMenu);
     window.addEventListener('mouseup', this._onMouseUp);
     this.canvas.addEventListener('mouseleave', this._onMouseLeave);
   }
@@ -82,6 +99,8 @@ export class Input {
 
   endFrame() {
     this.justPressed.clear();
+    this.mouse.justClicked = false;
+    this.mouse.rightClicked = false;
   }
 
   destroy() {
@@ -90,6 +109,7 @@ export class Input {
     window.removeEventListener('blur', this._onBlur);
     this.canvas.removeEventListener('mousemove', this._onMouseMove);
     this.canvas.removeEventListener('mousedown', this._onMouseDown);
+    this.canvas.removeEventListener('contextmenu', this._onContextMenu);
     window.removeEventListener('mouseup', this._onMouseUp);
     this.canvas.removeEventListener('mouseleave', this._onMouseLeave);
   }

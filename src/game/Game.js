@@ -85,6 +85,8 @@ export class Game {
       boxes: this.objectSystem.objects,
       blockers: this.blockers,
       mimic: this.mimicSystem,
+      selectedObjectId: null,
+      moveTarget: null,
       lightingIndex: 0,
       lightingMode: LIGHTING_MODES[0],
       customerStatus: {},
@@ -378,9 +380,11 @@ export class Game {
         ? this.objectSystem.getById(p.carryingBoxId)
         : p.pullingBoxId
           ? this.objectSystem.getById(p.pullingBoxId)
-          : state.nearbyTarget && state.nearbyTarget.type === 'box'
-            ? this.objectSystem.getById(state.nearbyTarget.id)
-            : null;
+          : state.selectedObjectId
+            ? this.objectSystem.getById(state.selectedObjectId)
+            : state.nearbyTarget && state.nearbyTarget.type === 'box'
+              ? this.objectSystem.getById(state.nearbyTarget.id)
+              : null;
       const res = this.mimicSystem.toggleRecording(targetBox);
       if (res.action === 'started') {
         state.statusText = `Recording ${res.label}... (R to spawn mimic)`;
@@ -389,7 +393,7 @@ export class Game {
       } else if (res.action === 'cancelled') {
         state.statusText = 'Recording cancelled';
       } else {
-        state.statusText = 'Move near an object to record (R)';
+        state.statusText = 'Select or stand near an object to record (R)';
       }
     }
 
@@ -437,8 +441,61 @@ export class Game {
       }
     }
 
-    // Smooth acceleration & friction movement
-    const move = this.input.getMovementVector();
+    // Mouse clicks: select object, talk to customer, record mimic (right-click), or move-to floor
+    if (this.input.mouse.justClicked || this.input.mouse.rightClicked) {
+      const mx = this.input.mouse.x;
+      const my = this.input.mouse.y;
+      const clickedBox = state.boxes.find(
+        (b) => mx >= b.x && mx <= b.x + b.size && my >= b.y && my <= b.y + b.size
+      );
+
+      if (clickedBox) {
+        state.selectedObjectId = clickedBox.id;
+        if (this.input.mouse.rightClicked) {
+          const res = this.mimicSystem.toggleRecording(clickedBox);
+          state.statusText = res.action === 'started'
+            ? `Recording ${clickedBox.label}...`
+            : res.action === 'spawned'
+              ? `Shadow Mimic of ${clickedBox.label} active!`
+              : 'Recording cancelled';
+        } else {
+          const dist = Math.hypot(clickedBox.x + clickedBox.size / 2 - p.x, clickedBox.y + clickedBox.size / 2 - p.y);
+          if (dist < 64 && !p.carryingBoxId) {
+            p.carryingBoxId = clickedBox.id;
+            clickedBox.state = 'carried';
+            state.statusText = `Carrying ${clickedBox.label}`;
+          } else {
+            state.statusText = `Selected ${clickedBox.label} (R / Right-Click: Mimic)`;
+          }
+        }
+      } else if (this.input.mouse.justClicked) {
+        const clickedCust = CUSTOMERS.find((c) => Math.hypot(mx - c.x, my - c.y) < 26);
+        if (clickedCust) {
+          const info = state.customerStatus[clickedCust.id];
+          state.statusText = info && info.satisfied
+            ? `Customer ${clickedCust.label}: Order complete!`
+            : `Customer ${clickedCust.label}: Need ${info ? info.requiredLabel : clickedCust.brightReq.label} at ${clickedCust.zoneLabel}`;
+          state.ping = { x: clickedCust.x, y: clickedCust.y, radius: 10, alpha: 0.85 };
+        } else if (my > WORLD_BOUNDS.top && my < WORLD_BOUNDS.bottom && mx > WORLD_BOUNDS.left && mx < WORLD_BOUNDS.right) {
+          state.moveTarget = { x: mx, y: my };
+        }
+      }
+    }
+
+    // Smooth acceleration & friction movement (keyboard overrides mouse move-to)
+    let move = this.input.getMovementVector();
+    if (move.x !== 0 || move.y !== 0) {
+      state.moveTarget = null;
+    } else if (state.moveTarget) {
+      const dx = state.moveTarget.x - p.x;
+      const dy = state.moveTarget.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 6) {
+        move = { x: dx / d, y: dy / d };
+      } else {
+        state.moveTarget = null;
+      }
+    }
     const speedScale = p.pullingBoxId ? 0.65 : p.carryingBoxId ? 0.85 : 1;
     const targetVx = move.x * p.speed * speedScale;
     const targetVy = move.y * p.speed * speedScale;

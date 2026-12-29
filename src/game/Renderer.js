@@ -209,6 +209,24 @@ export class Renderer {
     for (const box of state.boxes) {
       if (box.id === state.player.carryingBoxId) continue;
       drawMovableBox(ctx, box, state.elapsedTime);
+      if (state.selectedObjectId === box.id) {
+        ctx.save();
+        ctx.strokeStyle = '#ffd27a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(box.x - 4, box.y - 4, box.size + 8, box.size + 8);
+        ctx.restore();
+      }
+    }
+
+    // Subtle mouse move-to waypoint marker
+    if (state.moveTarget) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(229, 169, 60, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(state.moveTarget.x, state.moveTarget.y, 7 + Math.sin(state.elapsedTime * 8) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -382,6 +400,18 @@ export class Renderer {
     ctx.font = '11px monospace';
     ctx.textAlign = 'right';
     ctx.fillText(state.statusText, this.width - 24, 32);
+
+    // Compact bottom control hint bar inside canvas
+    ctx.fillStyle = 'rgba(10, 12, 20, 0.72)';
+    ctx.fillRect(14, this.height - 28, this.width - 28, 20);
+    ctx.fillStyle = COLORS.uiMuted;
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      'WASD/Arrows or Click: Move  |  E/Space: Pick/Drop  |  Shift: Pull  |  L: Light  |  R / Right-Click: Record Mimic  |  [/]: Delay  |  X: Reset',
+      this.width / 2,
+      this.height - 18
+    );
     ctx.restore();
   }
 
