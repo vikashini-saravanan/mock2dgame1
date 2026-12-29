@@ -452,26 +452,47 @@ export class Game {
       }
     }
 
-    // Update moving blockers and gently push overlapping objects/player out
+    // Update moving blockers (horizontal & vertical predictable patrol patterns)
     for (const blk of this.blockers) {
-      const moveX = blk.vx * dt;
-      blk.x += moveX;
-      if (blk.x <= blk.minX) {
-        blk.x = blk.minX;
-        blk.vx = Math.abs(blk.vx);
-      } else if (blk.x + blk.w >= blk.maxX + blk.w) {
-        blk.x = blk.maxX;
-        blk.vx = -Math.abs(blk.vx);
+      const moveX = (blk.vx || 0) * dt;
+      const moveY = (blk.vy || 0) * dt;
+      if (moveX !== 0) {
+        blk.x += moveX;
+        if (blk.x <= blk.minX) {
+          blk.x = blk.minX;
+          blk.vx = Math.abs(blk.vx);
+        } else if (blk.x >= blk.maxX) {
+          blk.x = blk.maxX;
+          blk.vx = -Math.abs(blk.vx);
+        }
+      }
+      if (moveY !== 0) {
+        blk.y += moveY;
+        if (blk.y <= blk.minY) {
+          blk.y = blk.minY;
+          blk.vy = Math.abs(blk.vy);
+        } else if (blk.y >= blk.maxY) {
+          blk.y = blk.maxY;
+          blk.vy = -Math.abs(blk.vy);
+        }
       }
 
       const pRect = this._getPlayerRect(p.x, p.y);
       if (rectsOverlap(pRect, blk)) {
-        p.x = blk.vx > 0 ? blk.x + blk.w + p.width / 2 + 1 : blk.x - p.width / 2 - 1;
+        if (moveX !== 0) {
+          p.x = blk.vx > 0 ? blk.x + blk.w + p.width / 2 + 1 : blk.x - p.width / 2 - 1;
+        } else if (moveY !== 0) {
+          p.y = blk.vy > 0 ? blk.y + blk.h + p.height / 2 + 1 : blk.y - p.height / 2 - 1;
+        }
       }
       for (const box of state.boxes) {
         if (box.state === 'carried') continue;
         if (rectsOverlap({ x: box.x, y: box.y, w: box.size, h: box.size }, blk)) {
-          this.objectSystem.moveAxis(box, 'x', Math.sign(blk.vx) * (Math.abs(moveX) + 2), []);
+          if (moveX !== 0) {
+            this.objectSystem.moveAxis(box, 'x', Math.sign(blk.vx) * (Math.abs(moveX) + 2), []);
+          } else if (moveY !== 0) {
+            this.objectSystem.moveAxis(box, 'y', Math.sign(blk.vy) * (Math.abs(moveY) + 2), []);
+          }
         }
       }
     }
@@ -567,7 +588,7 @@ export class Game {
     }
 
     state.deliveredCount = this.objectSystem.update(dt, p.carryingBoxId, p.pullingBoxId);
-    this.mimicSystem.update(dt, this.objectSystem);
+    this.mimicSystem.update(dt, this.objectSystem, this.blockers);
 
     // Evaluate lighting state, zone validity, & dynamic customer requirements
     const disabled = state.lightingMode.disabledLanterns;

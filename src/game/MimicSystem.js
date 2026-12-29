@@ -132,7 +132,7 @@ export class MimicSystem {
     this.lastPos = { x: obj.x, y: obj.y };
   }
 
-  update(dt, objectSystem) {
+  update(dt, objectSystem, blockers = []) {
     if (this.recording && this.targetId) {
       const obj = objectSystem.getById(this.targetId);
       if (!obj) {
