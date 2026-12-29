@@ -177,10 +177,10 @@ export class Renderer {
       ctx.restore();
     }
 
-    // Draw the shadow mimic copy
+    // Draw the shadow mimic copy + direction vector
     if (mimic.shadowCopy) {
       const sc = mimic.shadowCopy;
-      const pulse = sc.waiting ? 0.32 + Math.sin(state.elapsedTime * 8) * 0.12 : 0.65;
+      const pulse = sc.waiting ? 0.32 + Math.sin(state.elapsedTime * 8) * 0.12 : 0.68;
       ctx.save();
       ctx.globalAlpha = pulse;
       ctx.fillStyle = '#1b1336';
@@ -193,6 +193,18 @@ export class Renderer {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(sc.waiting ? '...' : 'SHDW', sc.x + sc.size / 2, sc.y + sc.size / 2);
+
+      // Subtle velocity/direction arrow when moving
+      if (!sc.waiting && sc.speed > 8) {
+        const cx = sc.x + sc.size / 2;
+        const cy = sc.y + sc.size / 2;
+        ctx.strokeStyle = '#cfcaff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + sc.dirX * 22, cy + sc.dirY * 22);
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
@@ -345,9 +357,9 @@ export class Renderer {
   _drawDebugHud(ctx, state) {
     ctx.save();
     ctx.fillStyle = 'rgba(10, 12, 20, 0.84)';
-    ctx.fillRect(16, 58, 220, 74);
+    ctx.fillRect(16, 58, 240, 108);
     ctx.strokeStyle = '#3f4770';
-    ctx.strokeRect(16, 58, 220, 74);
+    ctx.strokeRect(16, 58, 240, 108);
 
     ctx.fillStyle = COLORS.uiText;
     ctx.font = '12px monospace';
@@ -356,6 +368,10 @@ export class Renderer {
     ctx.fillText(`FPS: ${state.fps}`, 26, 68);
     ctx.fillText(`POS: ${Math.round(state.player.x)}, ${Math.round(state.player.y)}`, 26, 86);
     ctx.fillText(`TIME: ${state.elapsedTime.toFixed(1)}s`, 26, 104);
+    const histLen = state.mimic ? state.mimic.history.length : 0;
+    const scSpeed = state.mimic && state.mimic.shadowCopy ? Math.round(state.mimic.shadowCopy.speed) : 0;
+    ctx.fillText(`REC FRAMES: ${histLen}`, 26, 122);
+    ctx.fillText(`SHDW SPEED: ${scSpeed} px/s`, 26, 140);
     ctx.restore();
   }
 }
