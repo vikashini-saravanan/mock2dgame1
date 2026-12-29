@@ -60,6 +60,9 @@ export class Game {
       showDebug: false,
       statusText: 'Night Market Open',
       deliveredCount: 0,
+      ordersCompleted: 0,
+      totalOrders: CUSTOMERS.length,
+      zoneStates: {},
       player: {
         x: PLAYER_DEFAULTS.x,
         y: PLAYER_DEFAULTS.y,
@@ -410,9 +413,11 @@ export class Game {
     state.deliveredCount = this.objectSystem.update(dt, p.carryingBoxId, p.pullingBoxId);
     this.mimicSystem.update(dt, this.objectSystem);
 
-    // Evaluate lighting state & dynamic customer requirements
+    // Evaluate lighting state, zone validity, & dynamic customer requirements
     const disabled = state.lightingMode.disabledLanterns;
     let satisfiedCount = 0;
+    const prevStatus = { ...state.customerStatus };
+
     for (const cust of CUSTOMERS) {
       let isLit = Math.hypot(cust.x - p.x, cust.y - p.y) <= 95; // Player handheld lantern
       if (!isLit) {
@@ -427,17 +432,40 @@ export class Game {
       }
 
       const req = isLit ? cust.brightReq : cust.darkReq;
-      const matched = state.boxes.some(
-        (b) => b.type === req.type && b.deliveredTo === cust.zoneId
-      );
+      const itemsInZone = state.boxes.filter((b) => b.deliveredTo === cust.zoneId);
+      const matched = itemsInZone.some((b) => b.type === req.type);
+      const hasWrongItem = !matched && itemsInZone.length > 0;
+
       state.customerStatus[cust.id] = {
         isLit,
         requiredType: req.type,
         requiredLabel: req.label,
         satisfied: matched,
+        hasWrongItem,
       };
-      if (matched) satisfiedCount += 1;
+
+      state.zoneStates[cust.zoneId] = {
+        requiredLabel: req.label,
+        satisfied: matched,
+        hasWrongItem,
+      };
+
+      if (matched) {
+        satisfiedCount += 1;
+        const wasSatisfied = prevStatus[cust.id] && prevStatus[cust.id].satisfied;
+        if (!wasSatisfied) {
+          state.statusText = `Order ${cust.label} delivered!`;
+          state.ping = { x: cust.x, y: cust.y, radius: 12, alpha: 0.95 };
+        }
+      } else if (hasWrongItem) {
+        const wasWrong = prevStatus[cust.id] && prevStatus[cust.id].hasWrongItem;
+        if (!wasWrong) {
+          state.statusText = `Wrong item in ${cust.zoneLabel} (need ${req.label})`;
+        }
+      }
     }
+
+    state.ordersCompleted = satisfiedCount;
 
     // Drift ambient dust motes slowly upward
     for (const m of state.motes) {

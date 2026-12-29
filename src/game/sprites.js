@@ -91,17 +91,26 @@ export function drawCustomer(ctx, customer, time, info = null) {
   ctx.fillText(badgeText, x, y - 26 + bob);
 }
 
-export function drawDeliveryZone(ctx, zone, time) {
+export function drawDeliveryZone(ctx, zone, time, zoneState = null) {
   const pulse = 0.75 + Math.sin(time * 2.4 + zone.x * 0.01) * 0.25;
+  const satisfied = zoneState ? zoneState.satisfied : false;
+  const hasWrongItem = zoneState ? zoneState.hasWrongItem : false;
+  const borderColor = satisfied ? '#43c6a4' : hasWrongItem ? '#e06377' : zone.color;
+  const fillColor = satisfied
+    ? `rgba(67, 198, 164, ${(0.22 * pulse).toFixed(3)})`
+    : hasWrongItem
+      ? `rgba(224, 99, 119, ${(0.18 * pulse).toFixed(3)})`
+      : zone.color === '#43c6a4'
+        ? `rgba(67, 198, 164, ${(0.09 * pulse).toFixed(3)})`
+        : `rgba(229, 169, 60, ${(0.09 * pulse).toFixed(3)})`;
+
   ctx.save();
 
-  ctx.fillStyle = zone.color === '#43c6a4'
-    ? `rgba(67, 198, 164, ${(0.09 * pulse).toFixed(3)})`
-    : `rgba(229, 169, 60, ${(0.09 * pulse).toFixed(3)})`;
+  ctx.fillStyle = fillColor;
   ctx.fillRect(zone.x, zone.y, zone.width, zone.height);
 
-  ctx.strokeStyle = zone.color;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = satisfied || hasWrongItem ? 2.5 : 2;
   ctx.setLineDash([7, 5]);
   ctx.strokeRect(zone.x + 1, zone.y + 1, zone.width - 2, zone.height - 2);
   ctx.setLineDash([]);
@@ -124,11 +133,24 @@ export function drawDeliveryZone(ctx, zone, time) {
   ctx.lineTo(zone.x + zone.width, zone.y + zone.height - c);
   ctx.stroke();
 
-  ctx.fillStyle = zone.color;
+  const subText = satisfied
+    ? 'MATCHED'
+    : hasWrongItem
+      ? 'WRONG ITEM'
+      : zoneState && zoneState.requiredLabel
+        ? `NEED: ${zoneState.requiredLabel}`
+        : '';
+
+  ctx.fillStyle = borderColor;
   ctx.font = 'bold 11px monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(zone.label, zone.x + zone.width / 2, zone.y + zone.height / 2);
+  ctx.fillText(zone.label, zone.x + zone.width / 2, zone.y + zone.height / 2 - (subText ? 7 : 0));
+
+  if (subText) {
+    ctx.font = 'bold 9px monospace';
+    ctx.fillText(subText, zone.x + zone.width / 2, zone.y + zone.height / 2 + 10);
+  }
   ctx.restore();
 }
 

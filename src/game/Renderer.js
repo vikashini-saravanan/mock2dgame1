@@ -144,7 +144,8 @@ export class Renderer {
 
   _drawDeliveryZones(ctx, state) {
     for (const zone of DELIVERY_ZONES) {
-      drawDeliveryZone(ctx, zone, state.elapsedTime);
+      const zs = state.zoneStates ? state.zoneStates[zone.id] : null;
+      drawDeliveryZone(ctx, zone, state.elapsedTime, zs);
     }
   }
 
@@ -320,6 +321,11 @@ export class Renderer {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText('MIMIC SHADOW MARKETS', 28, 31);
+
+    ctx.fillStyle = state.ordersCompleted === state.totalOrders ? '#43c6a4' : COLORS.uiText;
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`ORDERS: ${state.ordersCompleted}/${state.totalOrders}`, 320, 31);
 
     ctx.fillStyle = COLORS.uiMuted;
     ctx.font = '12px monospace';
