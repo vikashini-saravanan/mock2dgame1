@@ -61,6 +61,9 @@ export class Game {
     this.state = {
       level: this.currentLevel.id,
       levelName: this.currentLevel.name,
+      totalLevels: LEVELS.length,
+      lightSwitchesLeft: this.currentLevel.lightSwitchLimit ?? null,
+      mimicUsesLeft: this.currentLevel.mimicUseLimit ?? null,
       elapsedTime: 0,
       fps: 60,
       showDebug: false,
@@ -379,9 +382,14 @@ export class Game {
     }
 
     if (this.input.wasPressed('KeyL')) {
-      state.lightingIndex = (state.lightingIndex + 1) % LIGHTING_MODES.length;
-      state.lightingMode = LIGHTING_MODES[state.lightingIndex];
-      state.statusText = `Light: ${state.lightingMode.label}`;
+      if (state.lightSwitchesLeft !== null && state.lightSwitchesLeft <= 0) {
+        state.statusText = 'No light switches left! (X to reset)';
+      } else {
+        if (state.lightSwitchesLeft !== null) state.lightSwitchesLeft -= 1;
+        state.lightingIndex = (state.lightingIndex + 1) % LIGHTING_MODES.length;
+        state.lightingMode = LIGHTING_MODES[state.lightingIndex];
+        state.statusText = `Light: ${state.lightingMode.label}`;
+      }
     }
 
     if (this.input.wasPressed('KeyR')) {
@@ -426,7 +434,7 @@ export class Game {
       return;
     }
 
-    // Handle Continue button click or Enter key when Level 1 is complete
+    // Handle Continue button click or Enter key when a level is complete
     if (state.puzzleSolved) {
       const enterPressed = this.input.wasPressed('Enter');
       const clickedBtn =
@@ -436,8 +444,10 @@ export class Game {
         this.input.mouse.y >= this.renderer.height / 2 + 20 &&
         this.input.mouse.y <= this.renderer.height / 2 + 54;
       if (enterPressed || clickedBtn) {
+        const nextIdx = (LEVELS.indexOf(this.currentLevel) + 1) % LEVELS.length;
+        this.currentLevel = LEVELS[nextIdx];
         this._resetPuzzle();
-        state.statusText = 'Level 1 restarted — ready for more puzzles!';
+        state.statusText = `LVL ${this.currentLevel.id}: ${this.currentLevel.name}`;
         return;
       }
     }
