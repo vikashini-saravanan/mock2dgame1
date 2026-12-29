@@ -7,7 +7,6 @@ import {
   LANTERNS,
   MARKET_CRATES,
   MARKET_STALLS,
-  MOVABLE_OBJECTS,
   ROOM,
   SHADOW_ZONES,
 } from './constants.js';
@@ -39,10 +38,12 @@ export class Renderer {
     this._drawRoomFloor(ctx);
     this._drawWalls(ctx);
     this._drawShadowZones(ctx);
-    this._drawDeliveryZones(ctx, state.elapsedTime);
-    this._drawMarketProps(ctx, state.elapsedTime);
+    this._drawDeliveryZones(ctx, state);
+    this._drawMarketProps(ctx, state);
     this._drawPingEffect(ctx, state);
     drawPlayer(ctx, state.player, state.elapsedTime);
+    this._drawCarriedBox(ctx, state);
+    this._drawInteractionPrompt(ctx, state);
     this._drawLanterns(ctx, state.elapsedTime);
     this._drawVignette(ctx);
     this._drawHud(ctx, state);
@@ -137,25 +138,59 @@ export class Renderer {
     ctx.restore();
   }
 
-  _drawDeliveryZones(ctx, elapsedTime) {
+  _drawDeliveryZones(ctx, state) {
     for (const zone of DELIVERY_ZONES) {
-      drawDeliveryZone(ctx, zone, elapsedTime);
+      drawDeliveryZone(ctx, zone, state.elapsedTime);
     }
   }
 
-  _drawMarketProps(ctx, elapsedTime) {
+  _drawMarketProps(ctx, state) {
     for (const stall of MARKET_STALLS) {
       drawStall(ctx, stall);
     }
     for (const customer of CUSTOMERS) {
-      drawCustomer(ctx, customer, elapsedTime);
+      drawCustomer(ctx, customer, state.elapsedTime);
     }
     for (const crate of MARKET_CRATES) {
       drawCrate(ctx, crate);
     }
-    for (const box of MOVABLE_OBJECTS) {
+    for (const box of state.boxes) {
+      if (box.id === state.player.carryingBoxId) continue;
       drawMovableBox(ctx, box);
     }
+  }
+
+  _drawCarriedBox(ctx, state) {
+    if (!state.player.carryingBoxId) return;
+    const box = state.boxes.find((b) => b.id === state.player.carryingBoxId);
+    if (!box) return;
+    drawMovableBox(ctx, box);
+  }
+
+  _drawInteractionPrompt(ctx, state) {
+    const label = state.player.carryingBoxId
+      ? 'E: Drop'
+      : state.nearbyTarget
+        ? state.nearbyTarget.label
+        : null;
+    if (!label) return;
+
+    const x = state.player.carryingBoxId ? state.player.x : state.nearbyTarget.x;
+    const y = state.player.carryingBoxId ? state.player.y - 64 : state.nearbyTarget.y - 12;
+
+    ctx.save();
+    ctx.font = 'bold 11px monospace';
+    const w = ctx.measureText(label).width + 14;
+    ctx.fillStyle = 'rgba(12, 14, 24, 0.88)';
+    ctx.fillRect(x - w / 2, y - 11, w, 22);
+    ctx.strokeStyle = COLORS.uiAccent;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x - w / 2, y - 11, w, 22);
+    ctx.fillStyle = COLORS.uiText;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x, y);
+    ctx.restore();
   }
 
   _drawPingEffect(ctx, state) {
