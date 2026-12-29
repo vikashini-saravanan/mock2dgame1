@@ -73,6 +73,14 @@ export class Game {
         pullingBoxId: null,
       },
       boxes: this.objectSystem.objects,
+      customerStatus: {},
+      motes: Array.from({ length: 22 }, (_, i) => ({
+        x: 60 + ((i * 89) % 840),
+        y: 96 + ((i * 67) % 380),
+        r: 1.2 + (i % 3) * 0.5,
+        vy: -8 - (i % 4) * 3,
+        phase: i * 0.9,
+      })),
       nearbyTarget: null,
       ping: null,
     };
@@ -253,7 +261,12 @@ export class Game {
 
     if (target && target.type === 'customer') {
       const cust = CUSTOMERS.find((c) => c.id === target.id);
-      this.state.statusText = cust ? `Customer ${cust.label}: Bring items to DROP zones` : 'Hello!';
+      if (cust) {
+        const done = Boolean(this.state.customerStatus[cust.id]);
+        this.state.statusText = done
+          ? `Customer ${cust.label}: Order complete!`
+          : `Customer ${cust.label}: Need ${cust.requiredLabel} at ${cust.zoneLabel}`;
+      }
       this.state.ping = { x: target.x, y: target.y + 36, radius: 10, alpha: 0.75 };
       return;
     }
@@ -344,6 +357,29 @@ export class Game {
     }
 
     state.deliveredCount = this.objectSystem.update(dt, p.carryingBoxId, p.pullingBoxId);
+
+    // Evaluate each customer's specific requirement + delivery zone
+    let satisfiedCount = 0;
+    for (const cust of CUSTOMERS) {
+      const matched = state.boxes.some(
+        (b) => b.type === cust.requiredType && b.deliveredTo === cust.zoneId
+      );
+      state.customerStatus[cust.id] = matched;
+      if (matched) satisfiedCount += 1;
+    }
+
+    // Drift ambient dust motes slowly upward
+    for (const m of state.motes) {
+      m.y += m.vy * dt;
+      m.x += Math.sin(state.elapsedTime * 0.8 + m.phase) * 6 * dt;
+      if (m.y < 84) {
+        m.y = 486;
+      }
+    }
+
+    if (satisfiedCount === CUSTOMERS.length && !p.carryingBoxId && !p.pullingBoxId) {
+      state.statusText = 'All orders fulfilled!';
+    }
 
     if (state.ping) {
       state.ping.radius += 160 * dt;

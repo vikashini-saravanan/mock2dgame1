@@ -62,17 +62,51 @@ export const MARKET_STALLS = [
   { id: 'stall-east', x: 696, y: 76, width: 168, height: 78, roofColor: COLORS.stallRoofC, label: 'MASKS' },
 ];
 
-// Waiting customer positions in front of each market location
+// Customers positioned around the room, each with a delivery zone & required item type
 export const CUSTOMERS = [
-  { id: 'cust-1', x: 180, y: 188, cloakColor: '#7a4b63', hatColor: '#d9a4c1', facing: 'up', label: 'A' },
-  { id: 'cust-2', x: 480, y: 188, cloakColor: '#4b6e7a', hatColor: '#9fd4e6', facing: 'up', label: 'B' },
-  { id: 'cust-3', x: 780, y: 188, cloakColor: '#6d623b', hatColor: '#e5cf86', facing: 'up', label: 'C' },
+  {
+    id: 'cust-1',
+    x: 180,
+    y: 192,
+    cloakColor: '#7a4b63',
+    hatColor: '#d9a4c1',
+    label: 'A',
+    requiredType: 'crate',
+    requiredLabel: 'BOX',
+    zoneId: 'drop-west',
+    zoneLabel: 'DROP A',
+  },
+  {
+    id: 'cust-2',
+    x: 480,
+    y: 186,
+    cloakColor: '#4b6e7a',
+    hatColor: '#9fd4e6',
+    label: 'B',
+    requiredType: 'package',
+    requiredLabel: 'PKG',
+    zoneId: 'drop-center',
+    zoneLabel: 'DROP C',
+  },
+  {
+    id: 'cust-3',
+    x: 780,
+    y: 192,
+    cloakColor: '#6d623b',
+    hatColor: '#e5cf86',
+    label: 'C',
+    requiredType: 'relic',
+    requiredLabel: 'ITM',
+    zoneId: 'drop-east',
+    zoneLabel: 'DROP B',
+  },
 ];
 
 // Clearly marked drop-off / delivery zones on the room floor
 export const DELIVERY_ZONES = [
-  { id: 'drop-west', x: 76, y: 372, width: 112, height: 84, label: 'DROP A', color: '#43c6a4' },
-  { id: 'drop-east', x: 772, y: 372, width: 112, height: 84, label: 'DROP B', color: '#e5a93c' },
+  { id: 'drop-west', x: 76, y: 372, width: 112, height: 84, label: 'DROP A', color: '#43c6a4', accepts: 'BOX' },
+  { id: 'drop-center', x: 424, y: 384, width: 112, height: 84, label: 'DROP C', color: '#9fd4e6', accepts: 'PKG' },
+  { id: 'drop-east', x: 772, y: 372, width: 112, height: 84, label: 'DROP B', color: '#e5a93c', accepts: 'ITM' },
 ];
 
 // Movable goods: crates (heavy), packages (medium), delivery relics (light)

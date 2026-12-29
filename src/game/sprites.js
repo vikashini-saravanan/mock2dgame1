@@ -46,8 +46,8 @@ export function drawStall(ctx, stall) {
   ctx.fillText(label, x + width / 2, y + 42.5);
 }
 
-export function drawCustomer(ctx, customer, time) {
-  const { x, y, cloakColor, hatColor, label } = customer;
+export function drawCustomer(ctx, customer, time, satisfied = false) {
+  const { x, y, cloakColor, hatColor, label, requiredLabel, zoneLabel } = customer;
   const bob = Math.sin(time * 2.6 + x * 0.03) * 1.1;
 
   // Ground shadow
@@ -66,17 +66,19 @@ export function drawCustomer(ctx, customer, time) {
   ctx.arc(x, y - 9 + bob, 8.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Small tag above customer
-  ctx.fillStyle = 'rgba(12, 14, 24, 0.78)';
-  ctx.fillRect(x - 9, y - 31 + bob, 18, 13);
-  ctx.strokeStyle = hatColor;
-  ctx.lineWidth = 1;
-  ctx.strokeRect(x - 9, y - 31 + bob, 18, 13);
-  ctx.fillStyle = '#f2f4fa';
+  // Requirement bubble above customer
+  const badgeText = satisfied ? `${label}: OK` : `${label}: ${requiredLabel} -> ${zoneLabel}`;
   ctx.font = 'bold 9px monospace';
+  const badgeW = Math.max(46, ctx.measureText(badgeText).width + 10);
+  ctx.fillStyle = satisfied ? 'rgba(25, 62, 54, 0.9)' : 'rgba(12, 14, 24, 0.86)';
+  ctx.fillRect(x - badgeW / 2, y - 34 + bob, badgeW, 15);
+  ctx.strokeStyle = satisfied ? '#43c6a4' : hatColor;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x - badgeW / 2, y - 34 + bob, badgeW, 15);
+  ctx.fillStyle = satisfied ? '#7fe3cb' : '#f2f4fa';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(label, x, y - 24 + bob);
+  ctx.fillText(badgeText, x, y - 26 + bob);
 }
 
 export function drawDeliveryZone(ctx, zone, time) {

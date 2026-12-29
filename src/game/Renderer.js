@@ -45,6 +45,7 @@ export class Renderer {
     this._drawCarriedBox(ctx, state);
     this._drawInteractionPrompt(ctx, state);
     this._drawLanterns(ctx, state.elapsedTime);
+    this._drawAmbientMotes(ctx, state);
     this._drawVignette(ctx);
     this._drawHud(ctx, state);
 
@@ -149,7 +150,8 @@ export class Renderer {
       drawStall(ctx, stall);
     }
     for (const customer of CUSTOMERS) {
-      drawCustomer(ctx, customer, state.elapsedTime);
+      const satisfied = Boolean(state.customerStatus && state.customerStatus[customer.id]);
+      drawCustomer(ctx, customer, state.elapsedTime, satisfied);
     }
     for (const crate of MARKET_CRATES) {
       drawCrate(ctx, crate);
@@ -210,6 +212,19 @@ export class Renderer {
     for (const lantern of LANTERNS) {
       drawLantern(ctx, lantern, elapsedTime);
     }
+  }
+
+  _drawAmbientMotes(ctx, state) {
+    if (!state.motes) return;
+    ctx.save();
+    for (const m of state.motes) {
+      const twinkle = 0.25 + Math.sin(state.elapsedTime * 1.8 + m.phase) * 0.18;
+      ctx.fillStyle = `rgba(255, 224, 150, ${twinkle.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   _drawVignette(ctx) {
