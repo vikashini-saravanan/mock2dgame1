@@ -10,7 +10,22 @@ export class MimicSystem {
     this.maxDuration = 15; // seconds
 
     this.shadowCopy = null;
-    this.delayDuration = 1.2; // short delay before shadow repeats
+    this.minDelay = 0.2;
+    this.maxDelay = 5.0;
+    this.delayDuration = 1.2; // configurable delay before shadow repeats
+  }
+
+  setDelay(seconds) {
+    const clamped = Math.max(this.minDelay, Math.min(this.maxDelay, Number(seconds) || 0));
+    this.delayDuration = Math.round(clamped * 10) / 10;
+    if (this.shadowCopy && this.shadowCopy.waiting) {
+      this.shadowCopy.delayTimer = Math.min(this.shadowCopy.delayTimer, this.delayDuration);
+    }
+    return this.delayDuration;
+  }
+
+  adjustDelay(delta) {
+    return this.setDelay(this.delayDuration + delta);
   }
 
   get samples() {

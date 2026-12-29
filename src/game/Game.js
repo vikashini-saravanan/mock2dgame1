@@ -360,6 +360,16 @@ export class Game {
       state.statusText = 'Shadow Mimic cleared';
     }
 
+    if (this.input.wasPressed('BracketLeft')) {
+      const d = this.mimicSystem.adjustDelay(-0.2);
+      state.statusText = `Mimic Delay: ${d.toFixed(1)}s`;
+    }
+
+    if (this.input.wasPressed('BracketRight')) {
+      const d = this.mimicSystem.adjustDelay(0.2);
+      state.statusText = `Mimic Delay: ${d.toFixed(1)}s`;
+    }
+
     // Smooth acceleration & friction movement
     const move = this.input.getMovementVector();
     const speedScale = p.pullingBoxId ? 0.65 : p.carryingBoxId ? 0.85 : 1;

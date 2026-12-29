@@ -357,9 +357,9 @@ export class Renderer {
   _drawDebugHud(ctx, state) {
     ctx.save();
     ctx.fillStyle = 'rgba(10, 12, 20, 0.84)';
-    ctx.fillRect(16, 58, 240, 108);
+    ctx.fillRect(16, 58, 240, 126);
     ctx.strokeStyle = '#3f4770';
-    ctx.strokeRect(16, 58, 240, 108);
+    ctx.strokeRect(16, 58, 240, 126);
 
     ctx.fillStyle = COLORS.uiText;
     ctx.font = '12px monospace';
@@ -370,8 +370,10 @@ export class Renderer {
     ctx.fillText(`TIME: ${state.elapsedTime.toFixed(1)}s`, 26, 104);
     const histLen = state.mimic ? state.mimic.history.length : 0;
     const scSpeed = state.mimic && state.mimic.shadowCopy ? Math.round(state.mimic.shadowCopy.speed) : 0;
+    const delayVal = state.mimic ? state.mimic.delayDuration.toFixed(1) : '0.0';
     ctx.fillText(`REC FRAMES: ${histLen}`, 26, 122);
     ctx.fillText(`SHDW SPEED: ${scSpeed} px/s`, 26, 140);
+    ctx.fillText(`MIMIC DELAY: ${delayVal}s`, 26, 158);
     ctx.restore();
   }
 }
