@@ -17,6 +17,7 @@ import {
   drawLantern,
   drawMovableBox,
   drawPlayer,
+  drawShadowMimic,
   drawStall,
 } from './sprites.js';
 
@@ -177,35 +178,9 @@ export class Renderer {
       ctx.restore();
     }
 
-    // Draw the shadow mimic copy + direction vector
+    // Draw the shadow mimic copy with distinct glowing translucent visuals
     if (mimic.shadowCopy) {
-      const sc = mimic.shadowCopy;
-      const pulse = sc.waiting ? 0.32 + Math.sin(state.elapsedTime * 8) * 0.12 : 0.68;
-      ctx.save();
-      ctx.globalAlpha = pulse;
-      ctx.fillStyle = '#1b1336';
-      ctx.fillRect(sc.x, sc.y, sc.size, sc.size);
-      ctx.strokeStyle = '#9b82f5';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(sc.x + 1, sc.y + 1, sc.size - 2, sc.size - 2);
-      ctx.fillStyle = '#d8ceff';
-      ctx.font = 'bold 9px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(sc.waiting ? '...' : 'SHDW', sc.x + sc.size / 2, sc.y + sc.size / 2);
-
-      // Subtle velocity/direction arrow when moving
-      if (!sc.waiting && sc.speed > 8) {
-        const cx = sc.x + sc.size / 2;
-        const cy = sc.y + sc.size / 2;
-        ctx.strokeStyle = '#cfcaff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + sc.dirX * 22, cy + sc.dirY * 22);
-        ctx.stroke();
-      }
-      ctx.restore();
+      drawShadowMimic(ctx, mimic.shadowCopy, state.elapsedTime);
     }
   }
 

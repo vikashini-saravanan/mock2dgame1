@@ -219,6 +219,82 @@ export function drawMovableBox(ctx, box, time = 0) {
   ctx.strokeRect(x + 1, y + 1, size - 2, size - 2);
 }
 
+export function drawShadowMimic(ctx, sc, time = 0) {
+  const { x, y, size, type, waiting, dirX, dirY, speed } = sc;
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  const pulse = waiting
+    ? 0.36 + Math.sin(time * 7) * 0.14
+    : 0.62 + Math.sin(time * 4) * 0.08;
+
+  ctx.save();
+
+  // Outer glowing aura outline
+  ctx.shadowColor = '#a78bfa';
+  ctx.shadowBlur = waiting ? 14 : 20;
+  ctx.strokeStyle = `rgba(167, 139, 250, ${(pulse + 0.25).toFixed(3)})`;
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash(waiting ? [4, 4] : [8, 3]);
+  ctx.strokeRect(x - 1, y - 1, size + 2, size + 2);
+  ctx.setLineDash([]);
+
+  // Translucent dark shadow body
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = `rgba(15, 10, 30, ${(pulse * 0.92).toFixed(3)})`;
+  ctx.fillRect(x, y, size, size);
+
+  // Subtle silhouette matching original object type
+  ctx.strokeStyle = 'rgba(196, 181, 253, 0.35)';
+  ctx.lineWidth = 1.5;
+  if (type === 'crate') {
+    ctx.beginPath();
+    ctx.moveTo(x + 5, y + 5);
+    ctx.lineTo(x + size - 5, y + size - 5);
+    ctx.moveTo(x + size - 5, y + 5);
+    ctx.lineTo(x + 5, y + size - 5);
+    ctx.stroke();
+  } else if (type === 'package') {
+    ctx.fillStyle = 'rgba(167, 139, 250, 0.25)';
+    ctx.fillRect(cx - 2.5, y + 2, 5, size - 4);
+    ctx.fillRect(x + 2, cy - 2.5, size - 4, 5);
+  } else {
+    ctx.fillStyle = 'rgba(167, 139, 250, 0.3)';
+    ctx.beginPath();
+    ctx.moveTo(cx, y + 6);
+    ctx.lineTo(x + size - 6, cy);
+    ctx.lineTo(cx, y + size - 6);
+    ctx.lineTo(x + 6, cy);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Direction indicator while moving
+  if (!waiting && speed > 8) {
+    ctx.strokeStyle = 'rgba(221, 214, 254, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + dirX * 22, cy + dirY * 22);
+    ctx.stroke();
+  }
+
+  // Clear MIMIC / WAIT badge above shadow copy
+  const badge = waiting ? 'WAIT' : 'MIMIC';
+  ctx.font = 'bold 9px monospace';
+  const bw = 42;
+  ctx.fillStyle = 'rgba(18, 12, 36, 0.88)';
+  ctx.fillRect(cx - bw / 2, y - 18, bw, 13);
+  ctx.strokeStyle = '#a78bfa';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(cx - bw / 2, y - 18, bw, 13);
+  ctx.fillStyle = '#ddd6fe';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(badge, cx, y - 11.5);
+
+  ctx.restore();
+}
+
 export function drawLantern(ctx, lantern, time) {
   const flicker = 1 + Math.sin(time * 5.2 + lantern.x * 0.05) * 0.05;
   const radius = (lantern.radius || 72) * flicker;
