@@ -96,6 +96,7 @@ export class Game {
         pullingBoxId: null,
       },
       boxes: this.objectSystem.objects,
+      customers: this.currentLevel.customers || CUSTOMERS,
       blockers: this.blockers,
       mimic: this.mimicSystem,
       selectedObjectId: null,
@@ -386,6 +387,7 @@ export class Game {
       this.blockers
     );
     this.state.boxes = this.objectSystem.objects;
+    this.state.customers = this.currentLevel.customers || CUSTOMERS;
     this.state.blockers = this.blockers;
     this.state.selectedObjectId = null;
     this.state.moveTarget = null;

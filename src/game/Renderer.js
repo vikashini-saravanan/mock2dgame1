@@ -201,7 +201,8 @@ export class Renderer {
     for (const stall of MARKET_STALLS) {
       drawStall(ctx, stall);
     }
-    for (const customer of CUSTOMERS) {
+    const customers = state.customers || CUSTOMERS;
+    for (const customer of customers) {
       const info = state.customerStatus ? state.customerStatus[customer.id] : null;
       drawCustomer(ctx, customer, state.elapsedTime, info);
     }
@@ -394,7 +395,8 @@ export class Renderer {
     // Compact customer orders summary
     ctx.font = 'bold 10px monospace';
     let ox = 400;
-    for (const cust of CUSTOMERS) {
+    const hudCustomers = state.customers || CUSTOMERS;
+    for (const cust of hudCustomers) {
       const info = state.customerStatus ? state.customerStatus[cust.id] : null;
       const done = info && info.satisfied;
       const req = info ? info.requiredLabel : cust.brightReq.label;
