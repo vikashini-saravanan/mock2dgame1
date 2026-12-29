@@ -46,8 +46,11 @@ export function drawStall(ctx, stall) {
   ctx.fillText(label, x + width / 2, y + 42.5);
 }
 
-export function drawCustomer(ctx, customer, time, satisfied = false) {
-  const { x, y, cloakColor, hatColor, label, requiredLabel, zoneLabel } = customer;
+export function drawCustomer(ctx, customer, time, info = null) {
+  const { x, y, cloakColor, hatColor, label, zoneLabel } = customer;
+  const satisfied = info ? info.satisfied : false;
+  const isLit = info ? info.isLit : true;
+  const requiredLabel = info ? info.requiredLabel : customer.brightReq.label;
   const bob = Math.sin(time * 2.6 + x * 0.03) * 1.1;
 
   // Ground shadow
@@ -66,16 +69,23 @@ export function drawCustomer(ctx, customer, time, satisfied = false) {
   ctx.arc(x, y - 9 + bob, 8.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Requirement bubble above customer
-  const badgeText = satisfied ? `${label}: OK` : `${label}: ${requiredLabel} -> ${zoneLabel}`;
+  // Requirement bubble above customer (reflects current BRIGHT or DARK state)
+  const lightTag = isLit ? 'LIT' : 'DRK';
+  const badgeText = satisfied
+    ? `${label}: OK`
+    : `${label}[${lightTag}]: ${requiredLabel} -> ${zoneLabel}`;
   ctx.font = 'bold 9px monospace';
-  const badgeW = Math.max(46, ctx.measureText(badgeText).width + 10);
-  ctx.fillStyle = satisfied ? 'rgba(25, 62, 54, 0.9)' : 'rgba(12, 14, 24, 0.86)';
+  const badgeW = Math.max(54, ctx.measureText(badgeText).width + 10);
+  ctx.fillStyle = satisfied
+    ? 'rgba(25, 62, 54, 0.92)'
+    : isLit
+      ? 'rgba(32, 28, 18, 0.9)'
+      : 'rgba(14, 16, 36, 0.92)';
   ctx.fillRect(x - badgeW / 2, y - 34 + bob, badgeW, 15);
-  ctx.strokeStyle = satisfied ? '#43c6a4' : hatColor;
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = satisfied ? '#43c6a4' : isLit ? '#ffd27a' : '#8a82e6';
+  ctx.lineWidth = 1.2;
   ctx.strokeRect(x - badgeW / 2, y - 34 + bob, badgeW, 15);
-  ctx.fillStyle = satisfied ? '#7fe3cb' : '#f2f4fa';
+  ctx.fillStyle = satisfied ? '#7fe3cb' : isLit ? '#ffe8b0' : '#cfcaff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(badgeText, x, y - 26 + bob);

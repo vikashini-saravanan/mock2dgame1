@@ -1,5 +1,7 @@
 import {
   CUSTOMERS,
+  LANTERNS,
+  LIGHTING_MODES,
   MARKET_CRATES,
   MARKET_STALLS,
   MAX_DELTA,
@@ -73,6 +75,8 @@ export class Game {
         pullingBoxId: null,
       },
       boxes: this.objectSystem.objects,
+      lightingIndex: 0,
+      lightingMode: LIGHTING_MODES[0],
       customerStatus: {},
       motes: Array.from({ length: 22 }, (_, i) => ({
         x: 60 + ((i * 89) % 840),
@@ -262,10 +266,13 @@ export class Game {
     if (target && target.type === 'customer') {
       const cust = CUSTOMERS.find((c) => c.id === target.id);
       if (cust) {
-        const done = Boolean(this.state.customerStatus[cust.id]);
-        this.state.statusText = done
-          ? `Customer ${cust.label}: Order complete!`
-          : `Customer ${cust.label}: Need ${cust.requiredLabel} at ${cust.zoneLabel}`;
+        const info = this.state.customerStatus[cust.id];
+        if (info && info.satisfied) {
+          this.state.statusText = `Customer ${cust.label}: Order complete!`;
+        } else if (info) {
+          const lightWord = info.isLit ? 'bright' : 'dark';
+          this.state.statusText = `Customer ${cust.label} (${lightWord}): Need ${info.requiredLabel} at ${cust.zoneLabel}`;
+        }
       }
       this.state.ping = { x: target.x, y: target.y + 36, radius: 10, alpha: 0.75 };
       return;
@@ -319,6 +326,12 @@ export class Game {
       state.showDebug = !state.showDebug;
     }
 
+    if (this.input.wasPressed('KeyL')) {
+      state.lightingIndex = (state.lightingIndex + 1) % LIGHTING_MODES.length;
+      state.lightingMode = LIGHTING_MODES[state.lightingIndex];
+      state.statusText = `Light: ${state.lightingMode.label}`;
+    }
+
     // Smooth acceleration & friction movement
     const move = this.input.getMovementVector();
     const speedScale = p.pullingBoxId ? 0.65 : p.carryingBoxId ? 0.85 : 1;
@@ -358,13 +371,32 @@ export class Game {
 
     state.deliveredCount = this.objectSystem.update(dt, p.carryingBoxId, p.pullingBoxId);
 
-    // Evaluate each customer's specific requirement + delivery zone
+    // Evaluate lighting state & dynamic customer requirements
+    const disabled = state.lightingMode.disabledLanterns;
     let satisfiedCount = 0;
     for (const cust of CUSTOMERS) {
+      let isLit = Math.hypot(cust.x - p.x, cust.y - p.y) <= 95; // Player handheld lantern
+      if (!isLit) {
+        for (let i = 0; i < LANTERNS.length; i++) {
+          if (disabled.includes(i)) continue;
+          const lantern = LANTERNS[i];
+          if (Math.hypot(cust.x - lantern.x, cust.y - lantern.y) <= (lantern.radius || 92)) {
+            isLit = true;
+            break;
+          }
+        }
+      }
+
+      const req = isLit ? cust.brightReq : cust.darkReq;
       const matched = state.boxes.some(
-        (b) => b.type === cust.requiredType && b.deliveredTo === cust.zoneId
+        (b) => b.type === req.type && b.deliveredTo === cust.zoneId
       );
-      state.customerStatus[cust.id] = matched;
+      state.customerStatus[cust.id] = {
+        isLit,
+        requiredType: req.type,
+        requiredLabel: req.label,
+        satisfied: matched,
+      };
       if (matched) satisfiedCount += 1;
     }
 

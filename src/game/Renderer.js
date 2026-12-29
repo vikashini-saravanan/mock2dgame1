@@ -44,7 +44,8 @@ export class Renderer {
     drawPlayer(ctx, state.player, state.elapsedTime);
     this._drawCarriedBox(ctx, state);
     this._drawInteractionPrompt(ctx, state);
-    this._drawLanterns(ctx, state.elapsedTime);
+    this._drawLanterns(ctx, state);
+    this._drawLightingOverlay(ctx, state);
     this._drawAmbientMotes(ctx, state);
     this._drawVignette(ctx);
     this._drawHud(ctx, state);
@@ -150,8 +151,8 @@ export class Renderer {
       drawStall(ctx, stall);
     }
     for (const customer of CUSTOMERS) {
-      const satisfied = Boolean(state.customerStatus && state.customerStatus[customer.id]);
-      drawCustomer(ctx, customer, state.elapsedTime, satisfied);
+      const info = state.customerStatus ? state.customerStatus[customer.id] : null;
+      drawCustomer(ctx, customer, state.elapsedTime, info);
     }
     for (const crate of MARKET_CRATES) {
       drawCrate(ctx, crate);
@@ -208,10 +209,36 @@ export class Renderer {
     ctx.restore();
   }
 
-  _drawLanterns(ctx, elapsedTime) {
-    for (const lantern of LANTERNS) {
-      drawLantern(ctx, lantern, elapsedTime);
+  _drawLanterns(ctx, state) {
+    const disabled = state.lightingMode ? state.lightingMode.disabledLanterns : [];
+    for (let i = 0; i < LANTERNS.length; i++) {
+      if (disabled.includes(i)) continue;
+      drawLantern(ctx, LANTERNS[i], state.elapsedTime);
     }
+  }
+
+  _drawLightingOverlay(ctx, state) {
+    const alpha = state.lightingMode ? state.lightingMode.ambientAlpha : 0.08;
+    ctx.save();
+    ctx.fillStyle = `rgba(6, 8, 18, ${alpha.toFixed(3)})`;
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    // Handheld lantern pool around the player
+    const grad = ctx.createRadialGradient(
+      state.player.x,
+      state.player.y,
+      10,
+      state.player.x,
+      state.player.y,
+      105
+    );
+    grad.addColorStop(0, 'rgba(255, 214, 128, 0.2)');
+    grad.addColorStop(1, 'rgba(255, 214, 128, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(state.player.x, state.player.y, 105, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   _drawAmbientMotes(ctx, state) {
@@ -259,7 +286,8 @@ export class Renderer {
     ctx.fillStyle = COLORS.uiMuted;
     ctx.font = '12px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText(state.statusText, this.width - 20, 31);
+    const modeLabel = state.lightingMode ? `[${state.lightingMode.label}]  ` : '';
+    ctx.fillText(`${modeLabel}${state.statusText}`, this.width - 20, 31);
     ctx.restore();
   }
 

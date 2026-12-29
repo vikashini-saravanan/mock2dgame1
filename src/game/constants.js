@@ -62,7 +62,7 @@ export const MARKET_STALLS = [
   { id: 'stall-east', x: 696, y: 76, width: 168, height: 78, roofColor: COLORS.stallRoofC, label: 'MASKS' },
 ];
 
-// Customers positioned around the room, each with a delivery zone & required item type
+// Customers positioned around the room; requirements change between BRIGHT and DARK lighting
 export const CUSTOMERS = [
   {
     id: 'cust-1',
@@ -71,8 +71,8 @@ export const CUSTOMERS = [
     cloakColor: '#7a4b63',
     hatColor: '#d9a4c1',
     label: 'A',
-    requiredType: 'crate',
-    requiredLabel: 'BOX',
+    brightReq: { type: 'crate', label: 'BOX' },
+    darkReq: { type: 'relic', label: 'ITM' },
     zoneId: 'drop-west',
     zoneLabel: 'DROP A',
   },
@@ -83,8 +83,8 @@ export const CUSTOMERS = [
     cloakColor: '#4b6e7a',
     hatColor: '#9fd4e6',
     label: 'B',
-    requiredType: 'package',
-    requiredLabel: 'PKG',
+    brightReq: { type: 'package', label: 'PKG' },
+    darkReq: { type: 'crate', label: 'BOX' },
     zoneId: 'drop-center',
     zoneLabel: 'DROP C',
   },
@@ -95,11 +95,18 @@ export const CUSTOMERS = [
     cloakColor: '#6d623b',
     hatColor: '#e5cf86',
     label: 'C',
-    requiredType: 'relic',
-    requiredLabel: 'ITM',
+    brightReq: { type: 'relic', label: 'ITM' },
+    darkReq: { type: 'package', label: 'PKG' },
     zoneId: 'drop-east',
     zoneLabel: 'DROP B',
   },
+];
+
+export const LIGHTING_MODES = [
+  { id: 'full', label: 'FULL LIGHT', ambientAlpha: 0.08, disabledLanterns: [] },
+  { id: 'west-dark', label: 'WEST SHADOW', ambientAlpha: 0.32, disabledLanterns: [0, 3] },
+  { id: 'east-dark', label: 'EAST SHADOW', ambientAlpha: 0.32, disabledLanterns: [2, 4] },
+  { id: 'night', label: 'DEEP NIGHT', ambientAlpha: 0.56, disabledLanterns: [0, 1, 2, 3, 4, 5] },
 ];
 
 // Clearly marked drop-off / delivery zones on the room floor
