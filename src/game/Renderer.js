@@ -452,22 +452,38 @@ export class Renderer {
   }
 
   _drawSolvedBanner(ctx) {
+    const cx = this.width / 2;
+    const cy = this.height / 2;
     ctx.save();
-    ctx.fillStyle = 'rgba(10, 14, 24, 0.78)';
-    ctx.fillRect(this.width / 2 - 190, this.height / 2 - 44, 380, 88);
+    ctx.fillStyle = 'rgba(8, 12, 22, 0.86)';
+    ctx.fillRect(cx - 210, cy - 72, 420, 144);
     ctx.strokeStyle = '#43c6a4';
     ctx.lineWidth = 2.5;
-    ctx.strokeRect(this.width / 2 - 190, this.height / 2 - 44, 380, 88);
+    ctx.strokeRect(cx - 210, cy - 72, 420, 144);
 
     ctx.fillStyle = '#7fe3cb';
-    ctx.font = 'bold 20px monospace';
+    ctx.font = 'bold 22px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('MARKET PUZZLE SOLVED!', this.width / 2, this.height / 2 - 10);
+    ctx.fillText('LEVEL 1 COMPLETE!', cx, cy - 34);
 
-    ctx.fillStyle = COLORS.uiMuted;
+    ctx.fillStyle = COLORS.uiText;
     ctx.font = '12px monospace';
-    ctx.fillText('Press X to Reset Puzzle', this.width / 2, this.height / 2 + 18);
+    ctx.fillText('All required customer deliveries fulfilled.', cx, cy - 6);
+
+    // Continue button
+    const btnX = cx - 86;
+    const btnY = cy + 20;
+    const btnW = 172;
+    const btnH = 34;
+    ctx.fillStyle = '#2f6b5e';
+    ctx.fillRect(btnX, btnY, btnW, btnH);
+    ctx.strokeStyle = '#7fe3cb';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(btnX, btnY, btnW, btnH);
+    ctx.fillStyle = '#f2fff9';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('CONTINUE  [Enter]', cx, btnY + btnH / 2);
     ctx.restore();
   }
 

@@ -426,6 +426,22 @@ export class Game {
       return;
     }
 
+    // Handle Continue button click or Enter key when Level 1 is complete
+    if (state.puzzleSolved) {
+      const enterPressed = this.input.wasPressed('Enter');
+      const clickedBtn =
+        this.input.mouse.justClicked &&
+        this.input.mouse.x >= this.renderer.width / 2 - 86 &&
+        this.input.mouse.x <= this.renderer.width / 2 + 86 &&
+        this.input.mouse.y >= this.renderer.height / 2 + 20 &&
+        this.input.mouse.y <= this.renderer.height / 2 + 54;
+      if (enterPressed || clickedBtn) {
+        this._resetPuzzle();
+        state.statusText = 'Level 1 restarted — ready for more puzzles!';
+        return;
+      }
+    }
+
     // Update moving blockers and gently push overlapping objects/player out
     for (const blk of this.blockers) {
       const moveX = blk.vx * dt;
