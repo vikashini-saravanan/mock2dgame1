@@ -361,11 +361,16 @@ export class Game {
     this.state.boxes = this.objectSystem.objects;
     this.state.blockers = this.blockers;
     this.mimicSystem.clear();
-    this.state.lightingIndex = 0;
-    this.state.lightingMode = LIGHTING_MODES[0];
+    this.state.level = this.currentLevel.id;
+    this.state.levelName = this.currentLevel.name;
+    this.state.lightSwitchesLeft = this.currentLevel.lightSwitchLimit ?? null;
+    this.state.mimicUsesLeft = this.currentLevel.mimicUseLimit ?? null;
+    this.state.lightingIndex = this.currentLevel.defaultLightingIndex || 0;
+    this.state.lightingMode = LIGHTING_MODES[this.state.lightingIndex];
     this.state.ordersCompleted = 0;
+    this.state.totalOrders = (this.currentLevel.customers || CUSTOMERS).length;
     this.state.puzzleSolved = false;
-    this.state.statusText = 'Puzzle Reset';
+    this.state.statusText = this.currentLevel.description || 'Puzzle Reset';
   }
 
   _update(dt) {
@@ -404,7 +409,13 @@ export class Game {
               : null;
       const res = this.mimicSystem.toggleRecording(targetBox);
       if (res.action === 'started') {
-        state.statusText = `Recording ${res.label}... (R to spawn mimic)`;
+        if (state.mimicUsesLeft !== null && state.mimicUsesLeft <= 0) {
+          this.mimicSystem.clear();
+          state.statusText = 'No mimic charges left! (X to reset)';
+        } else {
+          if (state.mimicUsesLeft !== null) state.mimicUsesLeft -= 1;
+          state.statusText = `Recording ${res.label}... (R to spawn mimic)`;
+        }
       } else if (res.action === 'spawned') {
         state.statusText = `Shadow Mimic of ${res.label} active!`;
       } else if (res.action === 'cancelled') {

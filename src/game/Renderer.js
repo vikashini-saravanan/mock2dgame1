@@ -397,11 +397,18 @@ export class Renderer {
       gx += 56;
     }
 
-    // Right-aligned live status message
+    // Right-aligned live status message + resource limits
     ctx.fillStyle = COLORS.uiText;
     ctx.font = '11px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText(state.statusText, this.width - 24, 32);
+    ctx.fillText(state.statusText, this.width - 24, 24);
+    if (state.lightSwitchesLeft !== null || state.mimicUsesLeft !== null) {
+      const lTxt = state.lightSwitchesLeft !== null ? `L:${state.lightSwitchesLeft}` : '';
+      const mTxt = state.mimicUsesLeft !== null ? `M:${state.mimicUsesLeft}` : '';
+      ctx.fillStyle = COLORS.uiAccent;
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(`LIMITS  ${lTxt}  ${mTxt}`.trim(), this.width - 24, 41);
+    }
 
     // Compact bottom control hint bar inside canvas
     ctx.fillStyle = 'rgba(10, 12, 20, 0.72)';
