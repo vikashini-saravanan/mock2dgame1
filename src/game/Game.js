@@ -10,6 +10,7 @@ import {
   PLAYER_DEFAULTS,
   WORLD_BOUNDS,
 } from './constants.js';
+import { AudioManager } from './AudioManager.js';
 import { Input } from './Input.js';
 import { LEVELS } from './levels.js';
 import { MimicSystem } from './MimicSystem.js';
@@ -21,6 +22,7 @@ export class Game {
     this.canvas = canvas;
     this.input = new Input(canvas);
     this.renderer = new Renderer(canvas);
+    this.audio = new AudioManager();
 
     this.rafId = null;
     this.running = false;
@@ -72,8 +74,11 @@ export class Game {
       deliveredCount: 0,
       ordersCompleted: 0,
       totalOrders: (this.currentLevel.customers || CUSTOMERS).length,
+      gameState: 'playing', // 'playing' | 'victory' | 'defeat'
       puzzleSolved: false,
+      defeatReason: null,
       zoneStates: {},
+      particles: [],
       player: {
         x: PLAYER_DEFAULTS.x,
         y: PLAYER_DEFAULTS.y,
@@ -345,6 +350,23 @@ export class Game {
     }
   }
 
+  _spawnParticles(x, y, color = '#ffd27a', count = 10) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const spd = 40 + Math.random() * 90;
+      this.state.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8,
+        r: 2 + Math.random() * 2,
+        color,
+      });
+    }
+  }
+
   _resetPuzzle() {
     const p = this.state.player;
     p.x = PLAYER_DEFAULTS.x;
@@ -369,7 +391,9 @@ export class Game {
     this.state.lightingMode = LIGHTING_MODES[this.state.lightingIndex];
     this.state.ordersCompleted = 0;
     this.state.totalOrders = (this.currentLevel.customers || CUSTOMERS).length;
+    this.state.gameState = 'playing';
     this.state.puzzleSolved = false;
+    this.state.defeatReason = null;
     this.state.statusText = this.currentLevel.description || 'Puzzle Reset';
   }
 
@@ -386,14 +410,22 @@ export class Game {
       state.showTutorial = !state.showTutorial;
     }
 
+    if (this.input.wasPressed('KeyM')) {
+      const muted = this.audio.toggleMute();
+      state.statusText = muted ? 'Audio Muted (M)' : 'Audio Enabled (M)';
+    }
+
     if (this.input.wasPressed('KeyL')) {
       if (state.lightSwitchesLeft !== null && state.lightSwitchesLeft <= 0) {
         state.statusText = 'No light switches left! (X to reset)';
+        this.audio.playWrongItem();
       } else {
         if (state.lightSwitchesLeft !== null) state.lightSwitchesLeft -= 1;
         state.lightingIndex = (state.lightingIndex + 1) % LIGHTING_MODES.length;
         state.lightingMode = LIGHTING_MODES[state.lightingIndex];
         state.statusText = `Light: ${state.lightingMode.label}`;
+        this.audio.playLightSwitch();
+        this._spawnParticles(p.x, p.y, '#ffd27a', 8);
       }
     }
 
@@ -412,12 +444,18 @@ export class Game {
         if (state.mimicUsesLeft !== null && state.mimicUsesLeft <= 0) {
           this.mimicSystem.clear();
           state.statusText = 'No mimic charges left! (X to reset)';
+          this.audio.playWrongItem();
         } else {
           if (state.mimicUsesLeft !== null) state.mimicUsesLeft -= 1;
           state.statusText = `Recording ${res.label}... (R to spawn mimic)`;
+          this.audio.playMimicStart();
         }
       } else if (res.action === 'spawned') {
         state.statusText = `Shadow Mimic of ${res.label} active!`;
+        this.audio.playMimicSpawn();
+        if (this.mimicSystem.shadowCopy) {
+          this._spawnParticles(this.mimicSystem.shadowCopy.x + 18, this.mimicSystem.shadowCopy.y + 18, '#a78bfa', 14);
+        }
       } else if (res.action === 'cancelled') {
         state.statusText = 'Recording cancelled';
       } else {
@@ -445,8 +483,8 @@ export class Game {
       return;
     }
 
-    // Handle Continue button click or Enter key when a level is complete
-    if (state.puzzleSolved) {
+    // Handle victory Continue / defeat Restart button clicks or Enter key
+    if (state.gameState === 'victory' || state.gameState === 'defeat') {
       const enterPressed = this.input.wasPressed('Enter');
       const clickedBtn =
         this.input.mouse.justClicked &&
@@ -455,8 +493,10 @@ export class Game {
         this.input.mouse.y >= this.renderer.height / 2 + 20 &&
         this.input.mouse.y <= this.renderer.height / 2 + 54;
       if (enterPressed || clickedBtn) {
-        const nextIdx = (LEVELS.indexOf(this.currentLevel) + 1) % LEVELS.length;
-        this.currentLevel = LEVELS[nextIdx];
+        if (state.gameState === 'victory') {
+          const nextIdx = (LEVELS.indexOf(this.currentLevel) + 1) % LEVELS.length;
+          this.currentLevel = LEVELS[nextIdx];
+        }
         this._resetPuzzle();
         state.statusText = `LVL ${this.currentLevel.id}: ${this.currentLevel.name}`;
         return;
@@ -670,17 +710,57 @@ export class Game {
         if (!wasSatisfied) {
           state.statusText = `Order ${cust.label} delivered!`;
           state.ping = { x: cust.x, y: cust.y, radius: 12, alpha: 0.95 };
+          this.audio.playDelivery();
+          this._spawnParticles(cust.x, cust.y, '#7fe3cb', 14);
         }
       } else if (hasWrongItem) {
         const wasWrong = prevStatus[cust.id] && prevStatus[cust.id].hasWrongItem;
         if (!wasWrong) {
           state.statusText = `Wrong item in ${cust.zoneLabel} (need ${req.label})`;
+          this.audio.playWrongItem();
+          this._spawnParticles(cust.x, cust.y, '#ff94a4', 8);
         }
       }
     }
 
+    const prevGameState = state.gameState;
     state.ordersCompleted = satisfiedCount;
     state.puzzleSolved = satisfiedCount === CUSTOMERS.length;
+
+    if (state.puzzleSolved) {
+      state.gameState = 'victory';
+      state.defeatReason = null;
+      if (prevGameState !== 'victory') {
+        this.audio.playWin();
+        this._spawnParticles(this.renderer.width / 2, this.renderer.height / 2, '#7fe3cb', 24);
+      }
+    } else if (
+      state.lightSwitchesLeft === 0 &&
+      state.mimicUsesLeft === 0 &&
+      !this.mimicSystem.recording &&
+      !this.mimicSystem.shadowCopy
+    ) {
+      state.gameState = 'defeat';
+      state.defeatReason = 'All light & mimic resources exhausted.';
+      if (prevGameState !== 'defeat') {
+        this.audio.playLose();
+      }
+    } else if (state.gameState !== 'victory') {
+      state.gameState = 'playing';
+    }
+
+    // Update particle bursts
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vx *= 0.94;
+      pt.vy *= 0.94;
+      pt.life -= dt;
+      if (pt.life <= 0) {
+        state.particles.splice(i, 1);
+      }
+    }
 
     // Drift ambient dust motes slowly upward
     for (const m of state.motes) {

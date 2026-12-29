@@ -50,11 +50,14 @@ export class Renderer {
     this._drawLanterns(ctx, state);
     this._drawLightingOverlay(ctx, state);
     this._drawAmbientMotes(ctx, state);
+    this._drawParticles(ctx, state);
     this._drawVignette(ctx);
     this._drawHud(ctx, state);
 
-    if (state.puzzleSolved) {
-      this._drawSolvedBanner(ctx);
+    if (state.gameState === 'victory') {
+      this._drawSolvedBanner(ctx, state);
+    } else if (state.gameState === 'defeat') {
+      this._drawDefeatBanner(ctx, state);
     } else if (state.showTutorial) {
       this._drawTutorialCard(ctx);
     }
@@ -323,6 +326,20 @@ export class Renderer {
     ctx.restore();
   }
 
+  _drawParticles(ctx, state) {
+    if (!state.particles || state.particles.length === 0) return;
+    ctx.save();
+    for (const pt of state.particles) {
+      const alpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   _drawVignette(ctx) {
     const grad = ctx.createRadialGradient(
       this.width / 2,
@@ -455,6 +472,41 @@ export class Renderer {
     lines.forEach((line, i) => {
       ctx.fillText(line, x + 12, y + 32 + i * 16);
     });
+    ctx.restore();
+  }
+
+  _drawDefeatBanner(ctx, state) {
+    const cx = this.width / 2;
+    const cy = this.height / 2;
+    ctx.save();
+    ctx.fillStyle = 'rgba(18, 10, 16, 0.88)';
+    ctx.fillRect(cx - 210, cy - 72, 420, 144);
+    ctx.strokeStyle = '#e06377';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(cx - 210, cy - 72, 420, 144);
+
+    ctx.fillStyle = '#ff94a4';
+    ctx.font = 'bold 22px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('OUT OF RESOURCES', cx, cy - 34);
+
+    ctx.fillStyle = COLORS.uiText;
+    ctx.font = '12px monospace';
+    ctx.fillText(state.defeatReason || 'Unable to complete deliveries.', cx, cy - 6);
+
+    const btnX = cx - 86;
+    const btnY = cy + 20;
+    const btnW = 172;
+    const btnH = 34;
+    ctx.fillStyle = '#6b2a38';
+    ctx.fillRect(btnX, btnY, btnW, btnH);
+    ctx.strokeStyle = '#ff94a4';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(btnX, btnY, btnW, btnH);
+    ctx.fillStyle = '#fff5f7';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('RESTART  [Enter]', cx, btnY + btnH / 2);
     ctx.restore();
   }
 
