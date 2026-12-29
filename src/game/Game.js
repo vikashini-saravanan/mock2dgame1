@@ -62,6 +62,7 @@ export class Game {
       deliveredCount: 0,
       ordersCompleted: 0,
       totalOrders: CUSTOMERS.length,
+      puzzleSolved: false,
       zoneStates: {},
       player: {
         x: PLAYER_DEFAULTS.x,
@@ -323,6 +324,27 @@ export class Game {
     }
   }
 
+  _resetPuzzle() {
+    const p = this.state.player;
+    p.x = PLAYER_DEFAULTS.x;
+    p.y = PLAYER_DEFAULTS.y;
+    p.vx = 0;
+    p.vy = 0;
+    p.facingX = 0;
+    p.facingY = 1;
+    p.carryingBoxId = null;
+    p.pullingBoxId = null;
+
+    this.objectSystem = new ObjectSystem(MOVABLE_OBJECTS, this.obstacles);
+    this.state.boxes = this.objectSystem.objects;
+    this.mimicSystem.clear();
+    this.state.lightingIndex = 0;
+    this.state.lightingMode = LIGHTING_MODES[0];
+    this.state.ordersCompleted = 0;
+    this.state.puzzleSolved = false;
+    this.state.statusText = 'Puzzle Reset';
+  }
+
   _update(dt) {
     const { state } = this;
     const p = state.player;
@@ -371,6 +393,11 @@ export class Game {
     if (this.input.wasPressed('BracketRight')) {
       const d = this.mimicSystem.adjustDelay(0.2);
       state.statusText = `Mimic Delay: ${d.toFixed(1)}s`;
+    }
+
+    if (this.input.wasPressed('KeyX') || this.input.wasPressed('Backspace')) {
+      this._resetPuzzle();
+      return;
     }
 
     // Smooth acceleration & friction movement
@@ -433,7 +460,23 @@ export class Game {
 
       const req = isLit ? cust.brightReq : cust.darkReq;
       const itemsInZone = state.boxes.filter((b) => b.deliveredTo === cust.zoneId);
-      const matched = itemsInZone.some((b) => b.type === req.type);
+      const realMatched = itemsInZone.some((b) => b.type === req.type);
+
+      // Shadow Mimic can also satisfy a delivery zone while replaying its recorded path
+      let mimicMatched = false;
+      const sc = this.mimicSystem.shadowCopy;
+      if (sc && !sc.waiting && sc.type === req.type) {
+        const scx = sc.x + sc.size / 2;
+        const scy = sc.y + sc.size / 2;
+        const zone = this.objectSystem.getZoneById
+          ? this.objectSystem.getZoneById(cust.zoneId)
+          : null;
+        if (zone && scx >= zone.x && scx <= zone.x + zone.width && scy >= zone.y && scy <= zone.y + zone.height) {
+          mimicMatched = true;
+        }
+      }
+
+      const matched = realMatched || mimicMatched;
       const hasWrongItem = !matched && itemsInZone.length > 0;
 
       const prevInfo = prevStatus[cust.id];
@@ -476,6 +519,7 @@ export class Game {
     }
 
     state.ordersCompleted = satisfiedCount;
+    state.puzzleSolved = satisfiedCount === CUSTOMERS.length;
 
     // Drift ambient dust motes slowly upward
     for (const m of state.motes) {

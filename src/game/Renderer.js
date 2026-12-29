@@ -52,6 +52,10 @@ export class Renderer {
     this._drawVignette(ctx);
     this._drawHud(ctx, state);
 
+    if (state.puzzleSolved) {
+      this._drawSolvedBanner(ctx);
+    }
+
     if (state.showDebug) {
       this._drawDebugHud(ctx, state);
     }
@@ -332,6 +336,26 @@ export class Renderer {
     ctx.textAlign = 'right';
     const modeLabel = state.lightingMode ? `[${state.lightingMode.label}]  ` : '';
     ctx.fillText(`${modeLabel}${state.statusText}`, this.width - 20, 31);
+    ctx.restore();
+  }
+
+  _drawSolvedBanner(ctx) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 14, 24, 0.78)';
+    ctx.fillRect(this.width / 2 - 190, this.height / 2 - 44, 380, 88);
+    ctx.strokeStyle = '#43c6a4';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(this.width / 2 - 190, this.height / 2 - 44, 380, 88);
+
+    ctx.fillStyle = '#7fe3cb';
+    ctx.font = 'bold 20px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('MARKET PUZZLE SOLVED!', this.width / 2, this.height / 2 - 10);
+
+    ctx.fillStyle = COLORS.uiMuted;
+    ctx.font = '12px monospace';
+    ctx.fillText('Press X to Reset Puzzle', this.width / 2, this.height / 2 + 18);
     ctx.restore();
   }
 

@@ -42,6 +42,10 @@ export class ObjectSystem {
     return this.objects.find((o) => o.id === id) || null;
   }
 
+  getZoneById(zoneId) {
+    return DELIVERY_ZONES.find((z) => z.id === zoneId) || null;
+  }
+
   isBlocked(id, x, y, size, ignoreIds = []) {
     const rect = { x, y, w: size, h: size };
     if (
