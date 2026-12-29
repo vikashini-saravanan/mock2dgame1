@@ -6,6 +6,7 @@ import {
   MARKET_STALLS,
   MAX_DELTA,
   MOVABLE_OBJECTS,
+  MOVING_BLOCKERS,
   PLAYER_DEFAULTS,
   WORLD_BOUNDS,
 } from './constants.js';
@@ -51,7 +52,8 @@ export class Game {
       })),
     ];
 
-    this.objectSystem = new ObjectSystem(MOVABLE_OBJECTS, this.obstacles);
+    this.blockers = MOVING_BLOCKERS.map((b) => ({ ...b }));
+    this.objectSystem = new ObjectSystem(MOVABLE_OBJECTS, this.obstacles, this.blockers);
     this.mimicSystem = new MimicSystem();
 
     this.state = {
@@ -81,6 +83,7 @@ export class Game {
         pullingBoxId: null,
       },
       boxes: this.objectSystem.objects,
+      blockers: this.blockers,
       mimic: this.mimicSystem,
       lightingIndex: 0,
       lightingMode: LIGHTING_MODES[0],
@@ -163,6 +166,14 @@ export class Game {
 
     for (const obs of this.obstacles) {
       if (rectsOverlap(pRect, obs)) {
+        if (axis === 'x') p.vx = 0;
+        else p.vy = 0;
+        return;
+      }
+    }
+
+    for (const blk of this.blockers) {
+      if (rectsOverlap(pRect, blk)) {
         if (axis === 'x') p.vx = 0;
         else p.vy = 0;
         return;
@@ -335,8 +346,10 @@ export class Game {
     p.carryingBoxId = null;
     p.pullingBoxId = null;
 
-    this.objectSystem = new ObjectSystem(MOVABLE_OBJECTS, this.obstacles);
+    this.blockers = MOVING_BLOCKERS.map((b) => ({ ...b }));
+    this.objectSystem = new ObjectSystem(MOVABLE_OBJECTS, this.obstacles, this.blockers);
     this.state.boxes = this.objectSystem.objects;
+    this.state.blockers = this.blockers;
     this.mimicSystem.clear();
     this.state.lightingIndex = 0;
     this.state.lightingMode = LIGHTING_MODES[0];
@@ -398,6 +411,30 @@ export class Game {
     if (this.input.wasPressed('KeyX') || this.input.wasPressed('Backspace')) {
       this._resetPuzzle();
       return;
+    }
+
+    // Update moving blockers and gently push overlapping objects/player out
+    for (const blk of this.blockers) {
+      const moveX = blk.vx * dt;
+      blk.x += moveX;
+      if (blk.x <= blk.minX) {
+        blk.x = blk.minX;
+        blk.vx = Math.abs(blk.vx);
+      } else if (blk.x + blk.w >= blk.maxX + blk.w) {
+        blk.x = blk.maxX;
+        blk.vx = -Math.abs(blk.vx);
+      }
+
+      const pRect = this._getPlayerRect(p.x, p.y);
+      if (rectsOverlap(pRect, blk)) {
+        p.x = blk.vx > 0 ? blk.x + blk.w + p.width / 2 + 1 : blk.x - p.width / 2 - 1;
+      }
+      for (const box of state.boxes) {
+        if (box.state === 'carried') continue;
+        if (rectsOverlap({ x: box.x, y: box.y, w: box.size, h: box.size }, blk)) {
+          this.objectSystem.moveAxis(box, 'x', Math.sign(blk.vx) * (Math.abs(moveX) + 2), []);
+        }
+      }
     }
 
     // Smooth acceleration & friction movement

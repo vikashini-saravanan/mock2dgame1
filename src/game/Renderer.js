@@ -16,6 +16,7 @@ import {
   drawDeliveryZone,
   drawLantern,
   drawMovableBox,
+  drawMovingBlocker,
   drawPlayer,
   drawShadowMimic,
   drawStall,
@@ -199,6 +200,11 @@ export class Renderer {
     }
     for (const crate of MARKET_CRATES) {
       drawCrate(ctx, crate);
+    }
+    if (state.blockers) {
+      for (const blk of state.blockers) {
+        drawMovingBlocker(ctx, blk);
+      }
     }
     for (const box of state.boxes) {
       if (box.id === state.player.carryingBoxId) continue;

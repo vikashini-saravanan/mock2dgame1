@@ -33,9 +33,10 @@ export function createObject(def) {
 }
 
 export class ObjectSystem {
-  constructor(initialDefs, obstacles) {
+  constructor(initialDefs, obstacles, blockers = []) {
     this.objects = initialDefs.map(createObject);
     this.obstacles = obstacles;
+    this.blockers = blockers;
   }
 
   getById(id) {
@@ -58,6 +59,9 @@ export class ObjectSystem {
     }
     for (const obs of this.obstacles) {
       if (rectsOverlap(rect, obs)) return true;
+    }
+    for (const blk of this.blockers) {
+      if (rectsOverlap(rect, blk)) return true;
     }
     for (const other of this.objects) {
       if (other.id === id || ignoreIds.includes(other.id)) continue;
@@ -93,10 +97,17 @@ export class ObjectSystem {
       return false;
     }
 
-    // Static obstacles
+    // Static obstacles & moving blockers
     for (const obs of this.obstacles) {
       if (rectsOverlap(rect, obs)) {
         if (axis === 'x') obj.vx = 0;
+        else obj.vy = 0;
+        return false;
+      }
+    }
+    for (const blk of this.blockers) {
+      if (rectsOverlap(rect, blk)) {
+        if (axis === 'x') obj.vx = blk.vx * 0.6;
         else obj.vy = 0;
         return false;
       }

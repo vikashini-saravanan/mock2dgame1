@@ -327,6 +327,27 @@ export function drawShadowMimic(ctx, sc, time = 0) {
   ctx.restore();
 }
 
+export function drawMovingBlocker(ctx, blk) {
+  ctx.save();
+  // Ground shadow
+  ctx.fillStyle = COLORS.shadow;
+  ctx.fillRect(blk.x + 2, blk.y + 4, blk.w, blk.h);
+
+  // Metal/wood market cart gate
+  ctx.fillStyle = '#3b3347';
+  ctx.fillRect(blk.x, blk.y, blk.w, blk.h);
+  ctx.strokeStyle = '#e5a93c';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(blk.x + 1, blk.y + 1, blk.w - 2, blk.h - 2);
+
+  // Hazard stripes
+  ctx.fillStyle = 'rgba(229, 169, 60, 0.35)';
+  for (let sx = blk.x + 6; sx < blk.x + blk.w - 8; sx += 14) {
+    ctx.fillRect(sx, blk.y + 3, 6, blk.h - 6);
+  }
+  ctx.restore();
+}
+
 export function drawLantern(ctx, lantern, time) {
   const flicker = 1 + Math.sin(time * 5.2 + lantern.x * 0.05) * 0.05;
   const radius = (lantern.radius || 72) * flicker;

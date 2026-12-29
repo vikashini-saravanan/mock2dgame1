@@ -178,3 +178,18 @@ export const SHADOW_ZONES = [
   { x: 824, y: 210, width: 88, height: 130 },
   { x: 344, y: 432, width: 272, height: 56 },
 ];
+
+// Moving solid blockers (patrolling market carts / gates)
+export const MOVING_BLOCKERS = [
+  {
+    id: 'blocker-1',
+    x: 410,
+    y: 232,
+    w: 76,
+    h: 22,
+    minX: 250,
+    maxX: 634,
+    vx: 64,
+    label: 'CART',
+  },
+];
